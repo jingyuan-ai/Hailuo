@@ -1,5 +1,4 @@
-/* 可公开默认配置。发布时注入 feedbackUrl；本地可用 config.local.js 覆盖。 */
+/* 公开配置。feedbackUrl 为许愿中转地址；发布时由 Actions 注入。勿放 token。 */
 globalThis.APP_CONFIG = {
-  feedbackUrl: '',
-  feedbackToken: ''
+  feedbackUrl: ''
 };

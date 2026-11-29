@@ -261,9 +261,7 @@
   }
 
   function wishReady() {
-    const cfg = globalThis.APP_CONFIG || {};
-    // 直连需要 token；中转只需 feedbackUrl。两者都空则未就绪。
-    return Boolean(cfg.feedbackUrl);
+    return Boolean((globalThis.APP_CONFIG || {}).feedbackUrl);
   }
 
   function wishDialog() {
@@ -302,52 +300,27 @@
   }
 
   async function submitWish() {
-    const cfg = globalThis.APP_CONFIG || {};
     const status = document.getElementById('wish-status');
     const submitBtn = document.getElementById('wish-submit');
-    const kind = document.getElementById('wish-kind')?.value || '其他';
-    const message = (document.getElementById('wish-message')?.value || '').trim();
-    const browser = (document.getElementById('wish-browser')?.value || '').trim();
-    const hp = document.getElementById('wish-hp')?.value || '';
-
-    if (!cfg.feedbackUrl) {
-      if (status) status.textContent = '许愿通道还在准备中。';
-      announce('许愿通道还在准备中。');
-      return;
-    }
-    if (message.length < 4) {
-      if (status) status.textContent = '再多写几个字，我们才看得懂。';
-      announce('再多写几个字，我们才看得懂。');
-      document.getElementById('wish-message')?.focus();
-      return;
-    }
-    if (hp) {
-      closeDialog();
-      notice = '已收到，我们会慢慢看。';
-      render();
-      announce(notice);
-      return;
-    }
+    const fields = {
+      kind: document.getElementById('wish-kind')?.value || '其他',
+      message: document.getElementById('wish-message')?.value || '',
+      browser: document.getElementById('wish-browser')?.value || '',
+      hp: document.getElementById('wish-hp')?.value || '',
+    };
 
     if (submitBtn) submitBtn.disabled = true;
     if (status) status.textContent = '正在送出……';
 
     try {
-      const headers = { 'Content-Type': 'application/json' };
-      if (cfg.feedbackToken) headers.Authorization = 'Bearer ' + cfg.feedbackToken;
-      const body = {
-        context: message,
-        kind,
-        message,
-        browser: browser.slice(0, 200),
-        hp: ''
-      };
-      const res = await fetch(cfg.feedbackUrl, {
-        method: 'POST',
-        headers,
-        body: JSON.stringify(body)
-      });
-      if (!res.ok) throw new Error('send-failed');
+      const result = await globalThis.Wish.submitWish(globalThis.APP_CONFIG || {}, fields);
+      if (!result.ok) {
+        if (status) status.textContent = result.error || '刚才没送出去，请稍后再试。';
+        announce(result.error || '刚才没送出去，请稍后再试。');
+        if (submitBtn) submitBtn.disabled = false;
+        if (/多写几个字/.test(result.error || '')) document.getElementById('wish-message')?.focus();
+        return;
+      }
       closeDialog();
       notice = '已收到，我们会慢慢看。';
       render();
