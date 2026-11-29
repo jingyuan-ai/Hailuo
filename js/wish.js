@@ -1,4 +1,4 @@
-/* 许愿提交：只打中转 URL，不带 GitHub / Automation 字样给 UI。 */
+/* 许愿提交辅助。页面主路径也可内联；此模块供测试与可选复用。 */
 (function (global) {
   'use strict';
 
@@ -24,14 +24,17 @@
     const doFetch = fetchImpl || fetch;
     const err = validateWish(fields.message);
     if (err) return { ok: false, error: err };
-    if (fields.hp) return { ok: true }; // 蜜罐
+    if (fields.hp) return { ok: true };
     const url = config && config.feedbackUrl;
+    const token = config && config.feedbackToken;
     if (!url) return { ok: false, error: '许愿通道还在准备中。' };
 
     const payload = buildWishPayload(fields);
+    const headers = { 'Content-Type': 'application/json' };
+    if (token) headers.Authorization = 'Bearer ' + token;
     const res = await doFetch(url, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers,
       body: JSON.stringify(payload),
     });
     if (!res.ok) return { ok: false, error: '刚才没送出去，请稍后再试。' };
