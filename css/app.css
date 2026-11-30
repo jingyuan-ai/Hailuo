@@ -486,6 +486,207 @@ dialog::backdrop { background: #142a2260; backdrop-filter: blur(3px); }
   .card.compact .card-rank { font-size: 12px; }
   .card.compact .card-suit { font-size: 10px; }
 }
+/* 平板和手机出牌：牌桌、当前手牌、出牌按钮留在同一屏，手牌过多时只滚手牌。 */
+@media (max-width: 1280px), (max-height: 820px), (max-width: 1400px) and (max-height: 1100px) {
+  .shell.play-fit {
+    height: 100dvh;
+    height: 100svh;
+    max-height: 100svh;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    padding-top: 10px;
+    padding-bottom: 6px;
+  }
+  .shell.play-fit .topbar { flex: none; margin-bottom: 8px; }
+  .shell.play-fit main {
+    flex: 1;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+  }
+  .shell.play-fit .footer { flex: none; padding-top: 4px; font-size: 13px; }
+  .play-fit .play-stage {
+    flex: 1;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+  }
+  .play-fit .match-strip,
+  .play-fit .round-info,
+  .play-fit .table,
+  .play-fit .throw-fail,
+  .play-fit .trick-result,
+  .play-fit .play-note,
+  .play-fit .turn-title,
+  .play-fit .trump-options,
+  .play-fit .feedback,
+  .play-fit .hand-actions { flex: none; }
+  .play-fit .match-strip { margin-bottom: 6px; padding: 8px 12px; gap: 8px 12px; }
+  .play-fit .round-info { margin-bottom: 6px; padding: 8px 12px; gap: 4px 10px; }
+  .play-fit .table {
+    padding: 8px 10px;
+    max-height: 32svh;
+    overflow: auto;
+  }
+  .play-fit .table-head { margin-bottom: 6px; }
+  .play-fit .seats { gap: 6px; }
+  .play-fit .seat { min-height: 0; padding: 8px; }
+  .play-fit .seat.current { padding: 7px; }
+  .play-fit .seat-placeholder { min-height: 0; padding: 4px 0; font-size: 14px; }
+  .play-fit .hand-panel {
+    flex: 1 1 auto;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    margin-top: 8px;
+    padding: 10px 12px 0;
+  }
+  .play-fit .turn-title { margin-bottom: 6px; }
+  .play-fit .turn-title h2 { font-size: 22px; }
+  .play-fit .turn-title p { margin-top: 2px; font-size: 15px; }
+  .play-fit .hand-scroll {
+    flex: 1 1 auto;
+    min-height: 96px;
+    overflow: auto;
+    overscroll-behavior: contain;
+    padding-top: 6px;
+  }
+  .play-fit .hand-groups { padding-bottom: 6px; }
+  .play-fit .hand-actions { position: static; padding-top: 8px; padding-bottom: calc(8px + var(--safe-b)); }
+  .play-fit .others {
+    flex: 0 0 auto;
+    height: 76px;
+    max-height: 76px;
+    min-height: 0;
+    overflow: auto;
+    margin-top: 6px;
+  }
+  .play-fit .play-note { margin-top: 6px; }
+  .play-fit .trick-result { margin-top: 8px; padding: 12px; }
+  .play-fit .trick-result .primary { min-width: 0; }
+}
+@media (max-width: 620px) {
+  .shell.play-fit { padding-top: 8px; }
+  .play-fit .brand small { display: none; }
+  .play-fit .brand-mark { height: 32px; width: 28px; font-size: 22px; }
+  .play-fit .brand h1 { font-size: 20px; }
+  .play-fit .topbar { margin-bottom: 6px; }
+  .play-fit .toolbar { margin-top: 6px; }
+  .play-fit .toolbar button { min-height: 40px; padding: 4px 2px; }
+  .play-fit .match-strip { padding: 6px 10px; margin-bottom: 6px; }
+  .play-fit .match-strip .right { width: auto; margin-left: auto; font-size: 13px; }
+  .play-fit .team-level strong { font-size: 20px; }
+  .play-fit .round-info { flex-wrap: nowrap; font-size: 12px; padding: 6px 10px; }
+  .play-fit .round-info .right { width: auto; margin-left: auto; }
+  .play-fit .round-info strong { font-size: 15px; }
+  .play-fit .score-track { width: 42px; }
+  .play-fit .turn-title .flex { display: none; }
+  .play-fit .turn-title p {
+    display: -webkit-box;
+    -webkit-line-clamp: 1;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+  .play-fit .hand-scroll { min-height: 112px; }
+  .play-fit .others { max-height: 108px; }
+  .play-fit .table { max-height: 136px; }
+  .play-fit .footer span:last-child { display: none; }
+  .play-fit .seats { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px; }
+  .play-fit .seat { padding: 5px 4px; }
+  .play-fit .seat.current { padding: 4px 3px; }
+  .play-fit .seat-header { flex-direction: column; align-items: flex-start; gap: 1px; }
+  .play-fit .seat-header strong { font-size: 13px; }
+  .play-fit .badge { font-size: 10px; padding: 0 4px; }
+  .play-fit .seat-placeholder { font-size: 11px; line-height: 1.25; }
+  .play-fit .table-head strong { font-size: 14px; }
+  .play-fit .hand-panel { margin-top: 6px; padding: 8px 8px 0; }
+  .play-fit .turn-title { margin-bottom: 4px; }
+  .play-fit .turn-title h2 { font-size: 17px; }
+  .play-fit .turn-title p { font-size: 13px; }
+  .play-fit .play-note small { display: none; }
+  .play-fit .play-note { justify-content: flex-end; }
+  .play-fit .play-note .small-button { min-height: 36px; font-size: 13px; padding: 4px 10px; }
+  .play-fit .footer { font-size: 11px; }
+}
+@media (max-height: 520px) {
+  .shell.play-fit .footer { display: none; }
+  .play-fit .brand small { display: none; }
+  .play-fit .brand-mark { height: 28px; width: 24px; font-size: 18px; }
+  .play-fit .brand h1 { font-size: 18px; }
+  .play-fit .topbar { margin-bottom: 4px; align-items: center; }
+  .play-fit .toolbar { margin-top: 0; }
+  .play-fit .toolbar button { min-height: 36px; padding: 4px 8px; }
+  .play-fit .match-strip,
+  .play-fit .round-info { margin-bottom: 4px; padding: 4px 8px; }
+  .play-fit .turn-title .flex,
+  .play-fit .turn-title p { display: none; }
+  .play-fit .turn-title h2 { font-size: 16px; }
+  .play-fit .card { width: 40px; height: 54px; padding: 3px 4px; border-radius: 6px; }
+  .play-fit .card-rank { font-size: 18px; }
+  .play-fit .card.joker .card-rank { font-size: 12px; }
+  .play-fit .card-suit { font-size: 14px; }
+  .play-fit .card-bottom { display: none; }
+  .play-fit .card .level-dot { font-size: 9px; }
+  .play-fit .hand-panel { margin-top: 4px; padding: 6px 8px 0; }
+  .play-fit .hand-actions { padding-top: 4px; padding-bottom: 4px; }
+  .play-fit .trump-options { margin: 4px 0; gap: 6px; }
+  .play-fit .trump-option { min-height: 36px; padding: 4px 6px; }
+  .play-fit .trump-option span { display: inline; font-size: 18px; margin-right: 4px; }
+  .play-fit .play-note { margin-top: 2px; }
+  .play-fit .play-note small { display: none; }
+  .play-fit .table { max-height: 30svh; }
+}
+@media (max-height: 520px) and (min-width: 700px) {
+  .play-fit .play-stage {
+    display: grid;
+    grid-template-columns: minmax(240px, 0.85fr) minmax(0, 1.3fr);
+    grid-template-rows: auto auto minmax(0, 1fr) auto;
+    gap: 6px 8px;
+  }
+  .play-fit .match-strip { grid-column: 1 / -1; grid-row: 1; }
+  .play-fit .round-info { grid-column: 1 / -1; grid-row: 2; }
+  .play-fit .table {
+    grid-column: 1;
+    grid-row: 3;
+    max-height: none;
+    margin: 0;
+  }
+  .play-fit .hand-panel,
+  .play-fit .trick-result { grid-column: 1 / -1; grid-row: 3; margin-top: 0; }
+  .play-fit .play-stage:has(.table) .hand-panel,
+  .play-fit .play-stage:has(.table) .trick-result { grid-column: 2; }
+  .play-fit .throw-fail,
+  .play-fit .others,
+  .play-fit .play-note { grid-column: 1 / -1; }
+  .play-fit .seats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .play-fit .others { height: 72px; max-height: 72px; }
+  .play-fit .hand-scroll { min-height: 54px; flex: 1 1 auto; padding-top: 2px; }
+  .play-fit .suit-label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+  }
+  .play-fit .hand-groups { gap: 4px; }
+  .play-fit .card { height: 48px; }
+  .play-fit .hand-actions { padding-top: 4px; padding-bottom: 4px; }
+  .play-fit .hand-actions .primary { min-height: 40px; }
+  .play-fit .table,
+  .play-fit .hand-panel,
+  .play-fit .trick-result {
+    align-self: stretch;
+    height: auto;
+    min-height: 0;
+  }
+  .play-fit .table { overflow: auto; }
+  .play-fit .table-head small { display: none; }
+  .play-fit .seat { padding: 4px 6px; }
+  .play-fit .seat-placeholder { font-size: 12px; }
+  .play-fit .seat-header strong { font-size: 14px; }
+}
 @media(prefers-reduced-motion:reduce) {
   *,*::before,*::after { transition: none!important; scroll-behavior: auto!important; }
 }
