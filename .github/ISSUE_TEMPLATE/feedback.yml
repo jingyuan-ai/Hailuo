@@ -1,0 +1,36 @@
+name: 使用反馈
+description: 报告双升练习里的问题或小改进想法
+title: "[反馈] "
+labels: ["feedback"]
+body:
+  - type: dropdown
+    id: kind
+    attributes:
+      label: 类型
+      options:
+        - Bug（行为不对）
+        - 规则/文案疑问
+        - 小改进
+        - 其他
+    validations:
+      required: true
+  - type: textarea
+    id: what
+    attributes:
+      label: 发生了什么
+      description: 尽量写清操作步骤与期望结果
+      placeholder: 例如：选主后扣底，点出牌没有反应……
+    validations:
+      required: true
+  - type: input
+    id: browser
+    attributes:
+      label: 浏览器与设备
+      placeholder: 例如 Chrome 120 / iPhone Safari
+  - type: checkboxes
+    id: scope
+    attributes:
+      label: 确认
+      options:
+        - label: 不含隐私或公司内部信息
+          required: true
