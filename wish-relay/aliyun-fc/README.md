@@ -20,10 +20,10 @@
 4. 若控制台默认是 **`index.mjs`**：用本目录 [`index.mjs`](index.mjs) **全文覆盖**后点部署（每次改代码都要重新覆盖并部署）。  
    若你更想用 CommonJS：把 [`index.cjs`](index.cjs) 内容存成云上的 `index.js`（不要把 CJS 直接贴进 `.mjs`）。  
 5. 函数超时建议 ≥ **60 秒**（Automations Webhook 有时要十多秒才返回）。
-5. **创建 HTTP 触发器**：
+6. **创建 HTTP 触发器**：
    - 认证方式：**匿名**（浏览器才能直接 POST）
    - 请求方法：勾选 **POST**、**OPTIONS**（CORS 预检）
-6. 部署/保存后，复制触发器给出的公网地址，形如：
+7. 部署/保存后，复制触发器给出的公网地址，形如：
 
 ```text
 https://xxxx.cn-hangzhou.fcapp.run/
