@@ -7,6 +7,7 @@ import { fileURLToPath } from 'node:url';
 const require = createRequire(import.meta.url);
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const { handler } = require(join(root, 'wish-relay/aliyun-fc/index.cjs'));
+const { handler: handlerMjs } = await import(join(root, 'wish-relay/aliyun-fc/index.mjs'));
 
 function httpEvent(method, bodyObj) {
   return {
@@ -62,4 +63,12 @@ test('aliyun-fc accepts and returns quickly without waiting upstream', async () 
   assert.ok(dt < 200, `should return fast, took ${dt}ms`);
   // 转发已触发（不等待完成）
   assert.equal(upstreamStarted, true);
+});
+
+test('aliyun-fc index.mjs exports the same handler behavior', async () => {
+  process.env.AUTOMATION_WEBHOOK_URL = 'https://example.test/hook';
+  process.env.AUTOMATION_WEBHOOK_TOKEN = 'crsr_test';
+  const res = await handlerMjs(httpEvent('POST', { message: '短' }), {});
+  assert.equal(res.statusCode, 400);
+  assert.equal(JSON.parse(res.body).error, 'short');
 });

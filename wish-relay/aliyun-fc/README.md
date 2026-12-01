@@ -13,8 +13,9 @@
 
 1. **创建函数** → 选 **事件函数** 或控制台里的 **HTTP 函数**（有 HTTP 触发器即可）。
 2. 运行环境：**Node.js 18** 或更高。
-3. 处理程序：`index.handler`（文件名必须是 `index.js`，导出 `handler`）。
-4. 打开本仓库 `wish-relay/aliyun-fc/index.cjs`，把**全文**粘贴进阿里云在线编辑器并保存为 `index.js`（仓库里用 `.cjs` 只是为了和本仓 ESM 测试兼容；上云文件名仍用 `index.js`）。
+3. 处理程序：`index.handler`。
+4. 若控制台默认是 **`index.mjs`**：用本目录 [`index.mjs`](index.mjs) **全文覆盖**即可（ESM，`export async function handler`）。  
+   若你更想用 CommonJS：把 [`index.cjs`](index.cjs) 内容存成云上的 `index.js`（不要把 CJS 直接贴进 `.mjs`）。
 5. **创建 HTTP 触发器**：
    - 认证方式：**匿名**（浏览器才能直接 POST）
    - 请求方法：勾选 **POST**、**OPTIONS**（CORS 预检）
