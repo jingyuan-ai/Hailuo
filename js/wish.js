@@ -2,7 +2,8 @@
 (function (global) {
   'use strict';
 
-  const WISH_FETCH_TIMEOUT_MS = 30000;
+  /* 中转应秒回；超时主要兜底网络挂起，不再迁就上游 Agent 启动耗时 */
+  const WISH_FETCH_TIMEOUT_MS = 15000;
 
   const MSG = {
     short: '再多写几个字，我们才看得懂。',

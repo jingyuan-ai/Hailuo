@@ -5,6 +5,8 @@
 浏览器 **不能** 直打 `api2.cursor.sh` Automations Webhook：响应没有 `Access-Control-Allow-Origin`，预检失败。  
 因此必须经 `wish-relay`：补 CORS，并在服务端持有 Webhook token（页面不再带 Bearer）。
 
+`wish-relay` 校验通过后应立刻 ACK，用 `waitUntil` 后台转发。若同步等待 Automations，手机上易超过页面 30s 超时（提示「发送等太久了」）。
+
 ## 链路
 
 ```text
