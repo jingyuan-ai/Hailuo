@@ -1,13 +1,15 @@
 /**
- * 阿里云函数计算 FC（HTTP 触发器）许愿中转。
- * 国内可直接访问默认 HTTPS 地址，无需自有域名。
+ * 阿里云函数计算 FC（HTTP 触发器）许愿中转 — CommonJS 版。
+ * 若控制台用 index.js，粘贴本文件内容（仓库扩展名为 .cjs）。
+ * 处理程序：index.handler
  *
  * 环境变量：
  *   AUTOMATION_WEBHOOK_URL
  *   AUTOMATION_WEBHOOK_TOKEN   （裸 token，不要 Bearer）
  *   ALLOW_ORIGIN              （可选，默认 *；可设 https://jingyuan-ai.github.io）
  *
- * 校验通过后立刻返回 {ok:true}，后台转发 Automations（不阻塞手机端）。
+ * 必须 await 转发后再返回：阿里云在 handler 结束后会冻结实例，
+ * 「先返回再后台 fetch」常被掐掉，会出现前端成功但 Automations 无记录。
  */
 
 'use strict';
@@ -75,6 +77,9 @@ async function forwardWish(env, payload) {
   if (!res.ok) {
     const text = await res.text().catch(() => '');
     console.error('wish upstream failed', res.status, text.slice(0, 200));
+    const err = new Error('upstream');
+    err.status = res.status;
+    throw err;
   }
 }
 
@@ -88,11 +93,6 @@ function json(statusCode, data, env) {
 
 exports.handler = async (event, context) => {
   const env = process.env;
-  // 返回后仍尽量把已发出的转发跑完
-  if (context && 'callbackWaitsForEmptyEventLoop' in context) {
-    context.callbackWaitsForEmptyEventLoop = false;
-  }
-
   const evt = parseEvent(event);
   const method = methodOf(evt);
 
@@ -133,10 +133,12 @@ exports.handler = async (event, context) => {
     browser: String(body.browser || '').slice(0, 200),
   };
 
-  // 先响应客户端，再后台转发（不 await）
-  void forwardWish(env, payload).catch((err) => {
+  try {
+    await forwardWish(env, payload);
+  } catch (err) {
     console.error('wish forward error', err && err.message);
-  });
+    return json(502, { ok: false, error: 'upstream' }, env);
+  }
 
   return json(200, { ok: true }, env);
 };

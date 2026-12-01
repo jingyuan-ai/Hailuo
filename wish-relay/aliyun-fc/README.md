@@ -2,6 +2,9 @@
 
 `*.workers.dev` 在中国大陆不可用。用阿里云 FC 的默认 HTTPS 地址做许愿中转。
 
+> 重要：函数里必须 **await 转发 Automations 成功后再返回**。  
+> 若「先返回成功、后台再 fetch」，阿里云会冻结实例，转发常被掐掉 → 前端显示成功，但 Automations / Issue 没有。
+
 ## 一次性配置
 
 ### 1. 开通
@@ -14,8 +17,9 @@
 1. **创建函数** → 选 **事件函数** 或控制台里的 **HTTP 函数**（有 HTTP 触发器即可）。
 2. 运行环境：**Node.js 18** 或更高。
 3. 处理程序：`index.handler`。
-4. 若控制台默认是 **`index.mjs`**：用本目录 [`index.mjs`](index.mjs) **全文覆盖**即可（ESM，`export async function handler`）。  
-   若你更想用 CommonJS：把 [`index.cjs`](index.cjs) 内容存成云上的 `index.js`（不要把 CJS 直接贴进 `.mjs`）。
+4. 若控制台默认是 **`index.mjs`**：用本目录 [`index.mjs`](index.mjs) **全文覆盖**后点部署（每次改代码都要重新覆盖并部署）。  
+   若你更想用 CommonJS：把 [`index.cjs`](index.cjs) 内容存成云上的 `index.js`（不要把 CJS 直接贴进 `.mjs`）。  
+5. 函数超时建议 ≥ **60 秒**（Automations Webhook 有时要十多秒才返回）。
 5. **创建 HTTP 触发器**：
    - 认证方式：**匿名**（浏览器才能直接 POST）
    - 请求方法：勾选 **POST**、**OPTIONS**（CORS 预检）

@@ -39,12 +39,12 @@ test('aliyun-fc short message', async () => {
   assert.equal(JSON.parse(res.body).error, 'short');
 });
 
-test('aliyun-fc accepts and returns quickly without waiting upstream', async () => {
+test('aliyun-fc awaits upstream before success', async () => {
   let upstreamStarted = false;
   const originalFetch = globalThis.fetch;
   globalThis.fetch = async () => {
     upstreamStarted = true;
-    await new Promise((r) => setTimeout(r, 500));
+    await new Promise((r) => setTimeout(r, 80));
     return { ok: true, text: async () => '' };
   };
   process.env.AUTOMATION_WEBHOOK_URL = 'https://example.test/hook';
@@ -52,17 +52,30 @@ test('aliyun-fc accepts and returns quickly without waiting upstream', async () 
 
   const t0 = Date.now();
   const res = await handler(
-    httpEvent('POST', { kind: '其他', message: '国内函数快速确认测试文案', browser: 'test' }),
-    { callbackWaitsForEmptyEventLoop: true },
+    httpEvent('POST', { kind: '其他', message: '国内函数等待上游测试文案', browser: 'test' }),
+    {},
   );
   const dt = Date.now() - t0;
   globalThis.fetch = originalFetch;
 
   assert.equal(res.statusCode, 200);
   assert.equal(JSON.parse(res.body).ok, true);
-  assert.ok(dt < 200, `should return fast, took ${dt}ms`);
-  // 转发已触发（不等待完成）
   assert.equal(upstreamStarted, true);
+  assert.ok(dt >= 70, `should wait for upstream, took ${dt}ms`);
+});
+
+test('aliyun-fc returns upstream error when webhook fails', async () => {
+  const originalFetch = globalThis.fetch;
+  globalThis.fetch = async () => ({ ok: false, status: 500, text: async () => 'nope' });
+  process.env.AUTOMATION_WEBHOOK_URL = 'https://example.test/hook';
+  process.env.AUTOMATION_WEBHOOK_TOKEN = 'crsr_test';
+  const res = await handler(
+    httpEvent('POST', { message: '上游失败应返回 busy 路径文案对应的 error' }),
+    {},
+  );
+  globalThis.fetch = originalFetch;
+  assert.equal(res.statusCode, 502);
+  assert.equal(JSON.parse(res.body).error, 'upstream');
 });
 
 test('aliyun-fc index.mjs exports the same handler behavior', async () => {
