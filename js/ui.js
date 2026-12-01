@@ -326,9 +326,10 @@
       notice = '已收到，我们会慢慢看。';
       render();
       announce(notice);
-    } catch (_) {
-      if (status) status.textContent = '刚才没送出去，请稍后再试。';
-      announce('刚才没送出去，请稍后再试。');
+    } catch (err) {
+      const fallback = globalThis.Wish?.submitErrorFromCause?.(err) || '刚才没送出去，请稍后再试。';
+      if (status) status.textContent = fallback;
+      announce(fallback);
       if (submitBtn) submitBtn.disabled = false;
     }
   }
