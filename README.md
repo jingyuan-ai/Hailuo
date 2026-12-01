@@ -12,6 +12,7 @@
 4. 产品只说「许愿」；不暴露仓库 / GitHub。
 5. MR / `main` 必须通过 `npm test`；发布前再跑一遍测试。
 6. 密钥不进 Git。
+7. **面向大陆用户**：中转不要用 `*.workers.dev`（会被墙）；用阿里云 FC 等国内可访问地址。
 
 ## 本地
 
@@ -25,11 +26,12 @@ python3 -m http.server 8080 --bind 127.0.0.1
 - 闭环：[`docs/AUTOMATION.md`](docs/AUTOMATION.md)
 - Automation 提示词：[`docs/AUTOMATION_PROMPT.md`](docs/AUTOMATION_PROMPT.md)
 - Agent 约定：[`AGENTS.md`](AGENTS.md)
-- 许愿中转：[`wish-relay/README.md`](wish-relay/README.md)
+- 许愿中转（**大陆请看阿里云**）：[`wish-relay/README.md`](wish-relay/README.md)
+  - [`wish-relay/aliyun-fc/README.md`](wish-relay/aliyun-fc/README.md)
 
-## 你明天需要做的（阻塞发布许愿）
+## 维护者：切换到阿里云中转
 
-1. 在 Automations **轮换** Webhook token（曾出现在聊天里）。
-2. 按 `wish-relay/README.md` 部署中转，填入新 Webhook。
-3. 仓库 Secrets 设 `WISH_RELAY_URL`。
-4. Pages Source 选 GitHub Actions；把 Automation 提示词设成 `docs/AUTOMATION_PROMPT.md`。
+1. 按 `wish-relay/aliyun-fc/README.md` 创建函数并配置环境变量。
+2. 仓库 Secret `WISH_RELAY_URL` 改为 FC 公网 URL。
+3. Actions → Deploy Pages → Run workflow。
+4. 用大陆手机（关 VPN）再试「许愿」。
