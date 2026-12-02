@@ -70,9 +70,17 @@
   }
 
   function topbar(compact = false) {
-    const view = `<button data-action="view" aria-pressed="${state.prefs.view === 'open'}"><span class="view-label-long">看牌：</span>${state.prefs.view === 'open' ? '全部四家' : '当前一家'} <span aria-hidden="true">⇄</span></button>`;
-    const more = `<button data-action="rules">玩法规则</button><button data-action="stats">练习记录</button><button data-action="wish">许愿</button>${compact ? '<button data-action="restart-dialog">重开本手</button>' : ''}<button data-action="restart-all-dialog">重新开始</button>`;
-    const tools = compact ? `${view}<details class="more-menu"><summary>更多</summary><div class="more-menu-list">${more}</div></details>` : `${view}${more}`;
+    const open = state.prefs.view === 'open';
+    const mode = open ? '全部四家' : '当前一家';
+    const viewText = compact
+      ? (open ? '看四家' : '看一家')
+      : `<span class="view-label-long">看牌：</span>${mode} <span aria-hidden="true">⇄</span>`;
+    const view = `<button data-action="view" class="view-toggle" aria-pressed="${open}" aria-label="看牌：${mode}，点击切换" title="看牌：${mode}，点击切换">${viewText}</button>`;
+    const feedback = `<button data-action="wish">反馈问题</button>`;
+    const rest = `<button data-action="rules">玩法规则</button><button data-action="stats">练习记录</button>${compact ? '<button data-action="restart-dialog">重开本手</button>' : ''}<button data-action="restart-all-dialog">重新开始</button>`;
+    const tools = compact
+      ? `${view}<details class="more-menu"><summary>更多</summary><div class="more-menu-list">${rest}${feedback}</div></details>`
+      : `${feedback}${view}${rest}`;
     return `<header class="topbar"><div class="brand"><div class="brand-mark" aria-hidden="true">♠</div><div><h1>双升练习</h1><small>慢慢打，记得牢</small></div></div><nav class="toolbar" aria-label="游戏工具">${tools}</nav></header>`;
   }
 
@@ -369,11 +377,11 @@
 
   function wishDialog() {
     if (!wishReady()) {
-      showDialog('许愿', `<p>许愿通道还在准备中。</p>`, `<button class="primary" data-action="close-dialog">知道了</button>`);
+      showDialog('反馈问题', `<p>反馈暂时还在准备中。</p>`, `<button class="primary" data-action="close-dialog">知道了</button>`);
       return;
     }
     showDialog(
-      '许愿',
+      '反馈问题',
       `<p>哪里不顺手、哪里想改一改，都可以写在这里。我们会慢慢看。</p>
       <div class="field" style="margin-top:18px">
         <label for="wish-kind">类型</label>
@@ -397,7 +405,7 @@
         <input id="wish-hp" type="text" tabindex="-1" autocomplete="off">
       </div>
       <p id="wish-status" class="feedback" role="status"></p>`,
-      `<button data-action="close-dialog">取消</button><button class="primary" data-action="submit-wish" id="wish-submit">送出许愿</button>`
+      `<button data-action="close-dialog">取消</button><button class="primary" data-action="submit-wish" id="wish-submit">送出</button>`
     );
     queueMicrotask(() => document.getElementById('wish-message')?.focus());
   }
