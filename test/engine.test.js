@@ -45,6 +45,46 @@ test('points count 5/10/K', () => {
   assert.equal(T.points([five, ten, king]), 25);
 });
 
+test('play hand fits the given box with whole cards', () => {
+  const wide = T.planPlayHand({ width: 1000, height: 420, counts: [6, 5, 5, 5, 4], label: 88 });
+  assert.equal(wide.fits, true);
+  assert.ok(wide.cardW >= 44 && wide.cardW <= 62);
+  const phone = T.planPlayHand({ width: 340, height: 460, counts: [8, 6, 4, 4, 3], label: 96 });
+  assert.equal(phone.fits, true);
+  assert.ok(phone.cardH >= 36);
+  const tight = T.planPlayHand({ width: 280, height: 70, counts: [12, 8, 5], label: 72 });
+  assert.equal(tight.fits, false);
+});
+
+test('play fan keeps every suit on one line inside the width', () => {
+  const fan = T.planPlayFan({ width: 320, height: 160, counts: [10, 8, 7], label: 64 });
+  const inner = 320 - 64 - 8;
+  for (const count of [10, 8, 7]) {
+    const used = (count - 1) * fan.peek + fan.cardW;
+    assert.ok(used <= inner, `suit of ${count} uses ${used}`);
+  }
+  assert.ok(fan.cardH * 3 <= 160);
+  assert.ok(fan.peek >= 1 && fan.peek <= fan.cardW);
+});
+
+test('two-column fan fits a short wide hand', () => {
+  const fan = T.planPlayFan({ width: 480, height: 150, counts: [6, 5, 8, 6], columns: 2 });
+  const inner = Math.floor((480 - 8) / 2) - 8;
+  assert.ok((8 - 1) * fan.peek + fan.cardW <= inner);
+  assert.ok(fan.cardH * 2 + 6 <= 150);
+  assert.ok(fan.peek >= 1 && fan.peek <= fan.cardW);
+});
+
+test('trick strip stays inside the seat', () => {
+  const single = T.planTrickStrip({ seatWidth: 180, count: 1 });
+  assert.equal(single.peek, single.cardW);
+  const many = T.planTrickStrip({ seatWidth: 150, count: 8 });
+  assert.ok((8 - 1) * many.peek + many.cardW <= 150);
+  assert.ok(many.peek >= 1 && many.peek <= many.cardW);
+  const cramped = T.planTrickStrip({ seatWidth: 72, count: 12 });
+  assert.ok((12 - 1) * cramped.peek + cramped.cardW <= 72);
+});
+
 test('progression bumps winner level', () => {
   const next = T.progression([2, 2], 0, 0);
   assert.deepEqual(next.levels, [3, 2]);

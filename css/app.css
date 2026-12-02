@@ -690,7 +690,284 @@ dialog::backdrop { background: #142a2260; backdrop-filter: blur(3px); }
 @media(prefers-reduced-motion:reduce) {
   *,*::before,*::after { transition: none!important; scroll-behavior: auto!important; }
 }
-/* 选主：主花色按钮和各门手牌尽量落在同一屏。扣底和出牌的宽屏布局不变。 */
+/* 出牌：四家已出的牌和自己的整手牌留在同一屏。选主、扣底不走这套。 */
+.shell.play-fit.is-play {
+  height: 100svh;
+  max-height: 100svh;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  padding-top: 10px;
+  padding-bottom: 6px;
+}
+html:has(.is-play) { overflow: hidden; }
+.shell.is-play .topbar { position: relative; z-index: 6; flex: none; margin-bottom: 6px; }
+.shell.is-play main { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+.shell.is-play .footer,
+.is-play .brand small,
+.is-play .table-head small,
+.is-play .turn-title .flex,
+.is-play .play-note small { display: none; }
+.is-play .play-stage {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  position: relative;
+  overflow: hidden;
+}
+.is-play .round-info { flex-wrap: nowrap; }
+.is-play .round-info span { white-space: nowrap; }
+.is-play .match-strip,
+.is-play .round-info,
+.is-play .table,
+.is-play .throw-fail,
+.is-play .turn-title,
+.is-play .feedback,
+.is-play .hand-actions,
+.is-play .trick-result,
+.is-play .others-fold,
+.is-play .play-note { flex: none; }
+.is-play .match-strip,
+.is-play .round-info { margin-bottom: 4px; padding: 4px 10px; }
+.is-play .table {
+  container-type: inline-size;
+  max-height: none;
+  overflow: visible;
+  margin: 0;
+  padding: 6px 8px 8px;
+}
+.is-play .table-head { margin-bottom: 4px; }
+.is-play .table-head strong { font-size: 16px; }
+.is-play .seats { gap: 6px; }
+.is-play .seat { min-height: 0; padding: 6px; overflow: hidden; }
+.is-play .seat.current { padding: 5px; }
+.is-play .seat-header { flex-wrap: nowrap; gap: 4px; }
+.is-play .seat-header strong { font-size: 15px; }
+.is-play .badge { font-size: 11px; padding: 0 5px; }
+.is-play .seat-placeholder {
+  min-height: 22px;
+  padding: 2px 0;
+  font-size: 13px;
+}
+.is-play .played-cards { flex-wrap: nowrap; gap: 0; margin-top: 4px; }
+.is-play .played-cards .card {
+  width: var(--pc-w, 40px);
+  height: var(--pc-h, 56px);
+  min-height: 0;
+  margin-left: calc(var(--pc-peek, 40px) - var(--pc-w, 40px));
+  padding: 2px 3px;
+  border-radius: 6px;
+}
+.is-play .played-cards .card:first-child { margin-left: 0; }
+.is-play .played-cards .card-rank { font-size: calc(var(--pc-h, 56px) * 0.34); }
+.is-play .played-cards .card-suit { font-size: calc(var(--pc-h, 56px) * 0.26); }
+.is-play .played-cards .card-bottom { display: none; }
+.is-play .played-cards .card.joker .card-rank { font-size: calc(var(--pc-h, 56px) * 0.22); line-height: 1.1; }
+.is-play .played-cards .card.joker .card-suit { font-size: calc(var(--pc-h, 56px) * 0.24); }
+.is-play .played-cards .card .level-dot { font-size: calc(var(--pc-h, 56px) * 0.16); top: 1px; right: 1px; padding: 0 2px; }
+@container (max-width: 720px) {
+  .is-play .seats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+.is-play .hand-panel {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  margin-top: 6px;
+  padding: 8px 10px 0;
+}
+.is-play .turn-title { margin-bottom: 4px; }
+.is-play .turn-title h2 { font-size: 20px; }
+.is-play .turn-title p {
+  margin-top: 0;
+  font-size: 15px;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.is-play .hand-scroll {
+  --tc-w: 48px;
+  --tc-h: 68px;
+  --tc-gap: 4px;
+  --tc-row-gap: 6px;
+  --tc-peek: 48px;
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: hidden;
+  padding-top: 8px;
+}
+.is-play .hand-scroll .hand-groups {
+  flex-direction: column;
+  flex-wrap: nowrap;
+  gap: var(--tc-row-gap);
+  padding-bottom: 0;
+}
+.is-play .hand-scroll .suit-group {
+  display: flex;
+  flex-direction: row;
+  align-items: flex-start;
+  gap: 8px;
+  max-width: 100%;
+  min-width: 0;
+}
+.is-play .hand-scroll .suit-label {
+  position: static;
+  flex: 0 0 auto;
+  width: auto;
+  height: auto;
+  margin: 0;
+  padding-top: 2px;
+  overflow: visible;
+  clip: auto;
+  font-size: 13px;
+  line-height: 1.2;
+  white-space: nowrap;
+}
+.is-play .hand-scroll .suit-cards {
+  flex: 1 1 auto;
+  min-width: 0;
+  flex-wrap: wrap;
+  gap: var(--tc-gap);
+  align-content: flex-start;
+}
+.is-play .hand-scroll .card {
+  width: var(--tc-w);
+  height: var(--tc-h);
+  min-width: 0;
+  min-height: 0;
+  padding: 2px 3px;
+  border-radius: 7px;
+}
+.is-play .hand-scroll .card-rank { font-size: calc(var(--tc-h) * 0.32); }
+.is-play .hand-scroll .card-suit { font-size: calc(var(--tc-h) * 0.26); }
+.is-play .hand-scroll .card-bottom { font-size: calc(var(--tc-h) * 0.16); right: 2px; bottom: 1px; }
+.is-play .hand-scroll .card.joker .card-rank { font-size: calc(var(--tc-h) * 0.2); }
+.is-play .hand-scroll .card.joker .card-suit { font-size: calc(var(--tc-h) * 0.24); }
+.is-play .hand-scroll .card .level-dot { font-size: calc(var(--tc-h) * 0.14); padding: 0 2px; }
+.is-play .hand-scroll .card.selected { z-index: 1; }
+.is-play .hand-scroll.hand-fan .suit-cards { flex-wrap: nowrap; gap: 0; }
+.is-play .hand-scroll.hand-fan .card {
+  flex: 0 0 auto;
+  margin-left: calc(var(--tc-peek) - var(--tc-w));
+}
+.is-play .hand-scroll.hand-fan .suit-cards .card:first-child { margin-left: 0; }
+.is-play .hand-scroll.hand-fan .card.selected { z-index: 2; }
+.is-play .hand-scroll.hand-fan .card.selected::after { left: 2px; right: auto; top: 2px; bottom: auto; }
+.is-play .hand-actions { position: static; padding-top: 6px; padding-bottom: calc(6px + var(--safe-b)); }
+.is-play .trick-result { margin-top: 6px; padding: 12px; }
+.is-play .play-note { display: none; }
+.is-play .others-fold { margin-top: 2px; }
+.is-play .others-fold > summary { font-size: 14px; padding: 2px 0; }
+.is-play .others-fold[open] .others {
+  position: absolute;
+  left: 8px;
+  right: 8px;
+  bottom: 8px;
+  z-index: 5;
+  max-height: min(46svh, 380px);
+  overflow: auto;
+  margin: 0;
+  padding: 8px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  box-shadow: 0 12px 40px #172f3126;
+}
+.more-menu { position: relative; }
+.more-menu summary {
+  list-style: none;
+  cursor: pointer;
+  min-height: 48px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 8px 14px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--surface);
+  font-weight: 600;
+}
+.more-menu summary::-webkit-details-marker { display: none; }
+.more-menu-list {
+  position: absolute;
+  right: 0;
+  top: calc(100% + 6px);
+  z-index: 7;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 148px;
+  padding: 8px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  box-shadow: 0 12px 32px #172f3126;
+}
+.more-menu-list button { width: 100%; text-align: left; white-space: nowrap; }
+@media (max-height: 700px) {
+  .is-play .match-strip { display: none; }
+  .is-play .turn-title p { display: none; }
+  .is-play .seat { padding: 4px; }
+  .is-play .seat-placeholder { min-height: 16px; font-size: 12px; }
+  .is-play .hand-panel { margin-top: 4px; padding: 4px 8px 0; }
+  .is-play .hand-actions { padding-top: 4px; }
+}
+@media (max-width: 620px) and (max-height: 700px) {
+  .is-play .seats { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .is-play .round-info .score-track,
+  .is-play .round-info .muted { display: none; }
+  .is-play .brand h1 { font-size: 18px; }
+  .is-play .topbar { margin-bottom: 4px; }
+}
+@media (max-width: 620px) {
+  .is-play .toolbar { flex-wrap: nowrap; margin-top: 6px; }
+  .is-play .toolbar button,
+  .is-play .more-menu { flex: 1; min-width: 0; }
+  .is-play .more-menu summary { width: 100%; min-height: 42px; padding: 6px 4px; font-size: 13px; }
+  .is-play .brand-mark { height: 32px; width: 28px; font-size: 22px; }
+  .is-play .brand h1 { font-size: 20px; }
+  .is-play .turn-title h2 { font-size: 17px; }
+  .is-play .hand-actions .primary { min-height: 44px; }
+}
+@media (max-height: 520px) and (min-width: 700px) {
+  .is-play .play-stage {
+    display: grid;
+    grid-template-columns: minmax(220px, 0.9fr) minmax(0, 1.3fr);
+    grid-template-rows: auto auto minmax(0, 1fr) auto;
+    gap: 4px 8px;
+  }
+  .is-play .match-strip { grid-column: 1 / -1; grid-row: 1; }
+  .is-play .round-info { grid-column: 1 / -1; grid-row: 2; }
+  .is-play .table { grid-column: 1; grid-row: 3; align-self: stretch; height: auto; }
+  .is-play .hand-panel,
+  .is-play .trick-result,
+  .is-play .table { grid-column: 2; grid-row: 3; margin-top: 0; min-height: 0; overflow: hidden; }
+  .is-play .table { grid-column: 1; overflow: hidden; }
+  .is-play .throw-fail,
+  .is-play .others-fold,
+  .is-play .play-note { grid-column: 1 / -1; }
+  .is-play .hand-scroll .hand-groups {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    align-items: start;
+    gap: 4px 8px;
+  }
+  .is-play .hand-scroll .suit-label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+  }
+  .is-play .turn-title { margin-bottom: 2px; }
+  .is-play .turn-title h2 { font-size: 15px; }
+  .is-play .hand-actions { padding-top: 2px; padding-bottom: 2px; }
+  .is-play .hand-actions .primary { min-height: 36px; }
+}
+/* 选主：主花色按钮和各门手牌尽量落在同一屏。 */
 .shell.play-fit.is-trump {
   height: 100dvh;
   height: 100svh;

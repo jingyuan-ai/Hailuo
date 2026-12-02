@@ -69,8 +69,11 @@
     return `<div class="hand-groups">${[...groups].map(([suit, cards]) => `<div class="suit-group"><div class="suit-label">${suit === 'T' ? '主牌' : E.SUIT_NAMES[Number(suit)]} · ${cards.length} 张</div><div class="suit-cards">${cards.map(id => cardHTML(id, ctx, options)).join('')}</div></div>`).join('')}</div>`;
   }
 
-  function topbar() {
-    return `<header class="topbar"><div class="brand"><div class="brand-mark" aria-hidden="true">♠</div><div><h1>双升练习</h1><small>慢慢打，记得牢</small></div></div><nav class="toolbar" aria-label="游戏工具"><button data-action="view" aria-pressed="${state.prefs.view === 'open'}"><span class="view-label-long">看牌：</span>${state.prefs.view === 'open' ? '全部四家' : '当前一家'} <span aria-hidden="true">⇄</span></button><button data-action="rules">玩法规则</button><button data-action="stats">练习记录</button><button data-action="wish">许愿</button><button data-action="restart-all-dialog">重新开始</button></nav></header>`;
+  function topbar(compact = false) {
+    const view = `<button data-action="view" aria-pressed="${state.prefs.view === 'open'}"><span class="view-label-long">看牌：</span>${state.prefs.view === 'open' ? '全部四家' : '当前一家'} <span aria-hidden="true">⇄</span></button>`;
+    const more = `<button data-action="rules">玩法规则</button><button data-action="stats">练习记录</button><button data-action="wish">许愿</button>${compact ? '<button data-action="restart-dialog">重开本手</button>' : ''}<button data-action="restart-all-dialog">重新开始</button>`;
+    const tools = compact ? `${view}<details class="more-menu"><summary>更多</summary><div class="more-menu-list">${more}</div></details>` : `${view}${more}`;
+    return `<header class="topbar"><div class="brand"><div class="brand-mark" aria-hidden="true">♠</div><div><h1>双升练习</h1><small>慢慢打，记得牢</small></div></div><nav class="toolbar" aria-label="游戏工具">${tools}</nav></header>`;
   }
 
   function matchStrip() {
@@ -94,7 +97,9 @@
       const p = trick.plays.find(play => play.seat === i), order = trick.plays.findIndex(play => play.seat === i);
       const current = !replay && !ended && g.phase === 'play' && g.active === i;
       const won = ended && trick.winner === i;
-      return `<div class="seat ${current ? 'current' : ''} ${won ? 'winner' : ''}" aria-label="${label}${current ? '，当前出牌' : ''}"><div class="seat-header"><strong class="${E.team(i) ? 'team-b' : ''}">${label}</strong><span class="badge ${won ? 'ochre' : ''}">${won ? '收走本墩' : current ? '轮到出牌' : p ? (order === 0 ? '首出' : '第 ' + (order + 1) + ' 家') : E.team(i) === E.team(g.dealer) ? '庄家队' : '抓分队'}</span></div>${p ? `<div class="played-cards">${E.sorted(p.cards, g.ctx).map(id => cardHTML(id, g.ctx, { compact: true, seatIndex: i })).join('')}</div>` : `<div class="seat-placeholder">${current ? '请在下面选牌' : '等待出牌'}</div>`}</div>`;
+      const badge = won ? (replay ? '收走本墩' : '收走') : current ? (replay ? '轮到出牌' : '出牌') : p ? (order === 0 ? '首出' : (replay ? '第 ' + (order + 1) + ' 家' : '')) : (replay ? (E.team(i) === E.team(g.dealer) ? '庄家队' : '抓分队') : '');
+      const placeholder = current ? (replay ? '请在下面选牌' : '选牌') : (replay ? '等待出牌' : '等待');
+      return `<div class="seat ${current ? 'current' : ''} ${won ? 'winner' : ''}" aria-label="${label}${current ? '，当前出牌' : ''}"><div class="seat-header"><strong class="${E.team(i) ? 'team-b' : ''}">${label}</strong>${badge ? `<span class="badge ${won ? 'ochre' : ''}">${badge}</span>` : ''}</div>${p ? `<div class="played-cards">${E.sorted(p.cards, g.ctx).map(id => cardHTML(id, g.ctx, { compact: true, seatIndex: i })).join('')}</div>` : `<div class="seat-placeholder">${placeholder}</div>`}</div>`;
     }).join('')}</div></section>`;
   }
 
@@ -114,7 +119,7 @@
         ? '点选的牌会抬起并打勾，选好后点击“扣下这 8 张”。'
         : lead
           ? (leadShape ? `本墩领出${leadSuit}${E.comboName(leadShape)}，请跟 ${lead.length} 张。` : `本墩领出${lead.length} 张（甩牌），请跟 ${lead.length} 张。`)
-          : '你来领出这一墩，可出单张、对子、拖拉机，或甩牌（同门多张大牌一起出）。';
+          : '领出这一墩：单张、对子、拖拉机，或同门甩牌。';
     return `<section class="panel hand-panel" id="active-hand" data-hand-seat="${g.active}"><div class="turn-title"><div><h2 id="turn-heading" tabindex="-1">${title}</h2><p>${instruction}</p></div><div class="flex"><span class="badge ${E.team(g.active) ? 'ochre' : ''}">${teamName[E.team(g.active)]} · 对家${seat[(g.active + 2) % 4]}</span><span class="muted">${g.hands[g.active].length} 张</span></div></div>${choosing ? `<div class="trump-options" aria-label="选择主花色">${E.SUITS.map((s, i) => `<button data-action="trump" data-suit="${i}" class="trump-option ${i === 1 || i === 3 ? 'red' : ''}"><span aria-hidden="true">${s}</span>${E.SUIT_NAMES[i]}主</button>`).join('')}</div>` : ''}<div id="play-error" class="feedback" role="alert">${escape(feedback)}</div><div class="hand-scroll">${handHTML(g.hands[g.active], g.ctx, { selectable: !choosing })}</div>${!choosing ? `<div class="hand-actions"><span class="selection-count" aria-live="polite">${seat[g.active]} · 已选 <strong>${selected.length}</strong> 张${burying ? ' / 8' : ''}</span><button class="small-button" data-action="clear" ${!selected.length ? 'disabled' : ''}>取消选择</button>${!burying && g.trick.plays.length ? '<button class="small-button" data-action="undo">撤回上一手</button>' : ''}<button class="primary" data-action="${burying ? 'bury' : 'play'}" ${burying ? (selected.length !== 8 ? 'disabled' : '') : (!selected.length ? 'disabled' : '')}>${burying ? '扣下这 8 张' : '出牌'} <span aria-hidden="true">→</span></button></div>` : ''}</section>`;
   }
 
@@ -123,7 +128,9 @@
     const throwFailMsg = g.lastThrowFail
       ? `<div class="feedback throw-fail">甩牌失败：${g.lastThrowFail.failures.map(f => f.kind === 'tractor' ? '连对' : f.kind === 'pair' ? '对子' : '单张').join('、')}被管住，强制打出最小牌型，罚 ${g.lastThrowFail.penalty} 分。</div>`
       : '';
-    return `<div class="play-stage">${matchStrip()}${roundInfo(g)}${['play', 'trickEnd'].includes(g.phase) ? tableHTML(g) : ''}${throwFailMsg}${end ? `<section class="panel trick-result"><div><span class="eyebrow">这一墩打完了</span><h2 id="turn-heading" tabindex="-1">${seat[g.trick.winner]}收走 ${g.trick.points} 分</h2><p class="muted">${last ? '收牌后计入底牌分数，再做三个记忆小问题。' : `接下来由${seat[g.trick.winner]}领出。收牌后，刚才的牌面会隐藏。`}</p></div><div><button class="primary" data-action="advance">${last ? '收牌，回想一下' : '收牌，下一墩'} →</button><button class="small-button quiet" data-action="undo" style="display:block;margin:8px auto 0">撤回上一手</button></div></section>` : handPanel(g)}${otherHands(g, end ? -1 : g.active)}<div class="play-note flex between section-gap"><small>${state.prefs.view === 'turn' ? '只显示当前行动一家的手牌，可在顶部切换看牌方式。' : '四家手牌已展开；只有当前行动的一家可以选牌。'}</small><button class="small-button quiet" data-action="restart-dialog">重开本手</button></div></div>`;
+    const others = otherHands(g, end ? -1 : g.active);
+    const side = others && ['play', 'trickEnd'].includes(g.phase) ? `<details class="others-fold"><summary>其余三家手牌</summary>${others}</details>` : others;
+    return `<div class="play-stage">${matchStrip()}${roundInfo(g)}${['play', 'trickEnd'].includes(g.phase) ? tableHTML(g) : ''}${throwFailMsg}${end ? `<section class="panel trick-result"><div><span class="eyebrow">这一墩打完了</span><h2 id="turn-heading" tabindex="-1">${seat[g.trick.winner]}收走 ${g.trick.points} 分</h2><p class="muted">${last ? '收牌后计入底牌分数，再做三个记忆小问题。' : `接下来由${seat[g.trick.winner]}领出。收牌后，刚才的牌面会隐藏。`}</p></div><div><button class="primary" data-action="advance">${last ? '收牌，回想一下' : '收牌，下一墩'} →</button><button class="small-button quiet" data-action="undo" style="display:block;margin:8px auto 0">撤回上一手</button></div></section>` : handPanel(g)}${side}<div class="play-note flex between section-gap"><small>${state.prefs.view === 'turn' ? '只显示当前行动一家的手牌，可在顶部切换看牌方式。' : '四家手牌已展开；只有当前行动的一家可以选牌。'}</small><button class="small-button quiet" data-action="restart-dialog">重开本手</button></div></div>`;
   }
 
   function quizPage(g) {
@@ -171,13 +178,83 @@
     if (overflows()) apply(best, 'auto');
   }
 
+  function handOverflows(scroll) {
+    if (scroll.scrollHeight > scroll.clientHeight + 1 || scroll.scrollWidth > scroll.clientWidth + 1) return true;
+    const box = scroll.getBoundingClientRect();
+    return [...scroll.querySelectorAll('.card')].some(card => {
+      const rect = card.getBoundingClientRect();
+      return rect.right > box.right + 1 || rect.bottom > box.bottom + 1 || rect.left < box.left - 1 || rect.top < box.top - 1;
+    });
+  }
+
+  function fitTrick(table) {
+    if (!table) return;
+    const seats = [...table.querySelectorAll('.seat')];
+    if (!seats.length) return;
+    const counts = seats.map(seatEl => seatEl.querySelectorAll('.played-cards .card').length);
+    const room = Math.min(...seats.map(seatEl => seatEl.clientWidth));
+    const plan = E.planTrickStrip({ seatWidth: Math.max(0, room - 10), count: Math.max(0, ...counts) });
+    table.style.setProperty('--pc-w', plan.cardW + 'px');
+    table.style.setProperty('--pc-h', plan.cardH + 'px');
+    table.style.setProperty('--pc-peek', plan.peek + 'px');
+  }
+
+  function fitPlayHand() {
+    const table = document.querySelector('.is-play .table');
+    if (table) fitTrick(table);
+    const scroll = document.querySelector('.is-play .hand-scroll');
+    if (!scroll || scroll.clientHeight < 24) return;
+    const groups = [...scroll.querySelectorAll('.suit-cards')];
+    if (!groups.length) return;
+    const counts = groups.map(el => el.querySelectorAll('.card').length);
+    const label = [...scroll.querySelectorAll('.suit-label')].reduce((max, el) => Math.max(max, Math.ceil(el.getBoundingClientRect().width)), 0);
+    const columns = (getComputedStyle(scroll.querySelector('.hand-groups')).gridTemplateColumns || '').split(' ').filter(part => part && part !== 'none').length || 1;
+    const box = getComputedStyle(scroll);
+    const width = scroll.clientWidth - (parseFloat(box.paddingLeft) || 0) - (parseFloat(box.paddingRight) || 0);
+    const height = scroll.clientHeight - (parseFloat(box.paddingTop) || 0) - (parseFloat(box.paddingBottom) || 0);
+    let plan = E.planPlayHand({ width, height, counts, label, pad: 4 });
+    const apply = (w, h) => {
+      scroll.style.setProperty('--tc-w', w + 'px');
+      scroll.style.setProperty('--tc-h', h + 'px');
+    };
+    scroll.classList.remove('hand-fan');
+    if (plan.fits) {
+      apply(plan.cardW, plan.cardH);
+      let w = plan.cardW;
+      while (handOverflows(scroll) && w > 26) {
+        w -= 1;
+        apply(w, Math.round(w * 88 / 62));
+      }
+      if (handOverflows(scroll)) plan = { fits: false };
+    }
+    if (!plan.fits) {
+      scroll.classList.add('hand-fan');
+      let budget = height;
+      let fan = E.planPlayFan({ width, height: budget, counts, label: label < 12 ? 0 : label, columns });
+      const applyFan = next => {
+        apply(next.cardW, next.cardH);
+        scroll.style.setProperty('--tc-peek', next.peek + 'px');
+      };
+      applyFan(fan);
+      let guard = 0;
+      while (handOverflows(scroll) && budget > 72 && guard < 24) {
+        budget -= 6;
+        guard += 1;
+        fan = E.planPlayFan({ width, height: budget, counts, label: label < 12 ? 0 : label, columns });
+        applyFan(fan);
+      }
+    }
+  }
+
   function render() {
     const focused = document.activeElement?.id;
     const g = state.game;
     const fit = g && g.phase !== 'quiz' && g.phase !== 'review';
     const trump = g && g.phase === 'trump';
-    app.innerHTML = `<div class="shell${fit ? ' play-fit' : ''}${trump ? ' is-trump' : ''}">${topbar()}<main>${!g ? welcome() : g.phase === 'quiz' ? quizPage(g) : g.phase === 'review' ? reviewPage(g) : playing(g)}</main><footer class="footer"><span class="${saveWarning ? 'save-warning' : ''}">${escape(statusText())}</span><span>无需登录 · 离线可用 · 不限时</span></footer></div>`;
+    const live = g && (g.phase === 'play' || g.phase === 'trickEnd');
+    app.innerHTML = `<div class="shell${fit ? ' play-fit' : ''}${trump ? ' is-trump' : ''}${live ? ' is-play' : ''}">${topbar(live)}<main>${!g ? welcome() : g.phase === 'quiz' ? quizPage(g) : g.phase === 'review' ? reviewPage(g) : playing(g)}</main><footer class="footer"><span class="${saveWarning ? 'save-warning' : ''}">${escape(statusText())}</span><span>无需登录 · 离线可用 · 不限时</span></footer></div>`;
     if (trump) fitTrumpHand();
+    if (live) fitPlayHand();
     if (focused) document.getElementById(focused)?.focus({ preventScroll: true });
   }
 
@@ -452,6 +529,10 @@
     try { handle(el.dataset.action, el); }
     catch (error) { feedback = error.message || '这一步没有完成，请重新选择。'; render(); announce(feedback); document.getElementById('play-error')?.scrollIntoView({ block: 'nearest' }); }
   });
-  window.addEventListener('resize', () => { if (state.game?.phase === 'trump') fitTrumpHand(); });
+  window.addEventListener('resize', () => {
+    const phase = state.game?.phase;
+    if (phase === 'trump') fitTrumpHand();
+    else if (phase === 'play' || phase === 'trickEnd') fitPlayHand();
+  });
   load(); render();
 })();

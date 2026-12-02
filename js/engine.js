@@ -563,5 +563,80 @@ globalThis.Tractor = (() => {
     } catch(error) { return false; }
   }
 
-  return {RANKS,SUITS,SUIT_NAMES,SEATS,TEAMS,CARDS,card,rankName,name,points,team,face,levelList,isLevel,effectiveSuit,strength,sorted,pairs,combo,comboName,profile,bestProfile,compareProfiles,decomposeCombo,validateThrow,getSmallestShape,validatePlay,trickWinner,shuffled,deal,chooseTrump,bury,play,undo,advance,progression,handsBefore,questions,review,validateSavedGame};
+  // 出牌界面：在给定宽高里放下整手牌。优先完整牌面；放不下时改成每门一行、只露出牌角。
+  function planPlayHand({ width, height, counts, label = 0, gap = 4, rowGap = 6, ratio = 88 / 62, minW = 26, maxW = 62, pad = 10 }) {
+    const groups = (counts || []).filter(n => n > 0);
+    const empty = { cardW: minW, cardH: Math.round(minW * ratio), fits: false, rows: 0 };
+    if (!groups.length || width < 48 || height < 36) return empty;
+    const cardsWidth = Math.max(36, width - label - 8);
+    const innerH = Math.max(24, height - pad);
+    const metrics = cardW => {
+      const cardH = cardW * ratio;
+      const per = Math.max(1, Math.floor((cardsWidth + gap) / (cardW + gap)));
+      let rows = 0, total = 0;
+      for (const n of groups) {
+        const rowCount = Math.ceil(n / per);
+        rows += rowCount;
+        total += rowCount * cardH + Math.max(0, rowCount - 1) * gap;
+      }
+      total += Math.max(0, groups.length - 1) * rowGap;
+      return { rows, total, cardH };
+    };
+    let lo = minW, hi = maxW, best = null;
+    while (lo <= hi) {
+      const w = (lo + hi) >> 1;
+      const m = metrics(w);
+      if (m.total <= innerH + 0.5) { best = { cardW: w, ...m }; lo = w + 1; }
+      else hi = w - 1;
+    }
+    if (!best) {
+      const m = metrics(minW);
+      return { cardW: minW, cardH: Math.round(minW * ratio), fits: false, rows: m.rows };
+    }
+    return { cardW: best.cardW, cardH: Math.round(best.cardH), fits: true, rows: best.rows };
+  }
+
+  function planPlayFan({ width, height, counts, label = 0, rowGap = 6, minPeek = 14, maxH = 74, columns = 1 }) {
+    const groups = (counts || []).filter(n => n > 0);
+    if (!groups.length || width < 48 || height < 28) return { cardW: 36, cardH: 50, peek: 16 };
+    const cols = Math.max(1, Math.min(columns | 0 || 1, groups.length));
+    const rows = Math.ceil(groups.length / cols);
+    const widest = Math.max(...groups);
+    const fitted = Math.floor((height - 6 - Math.max(0, rows - 1) * rowGap) / rows);
+    const cardH = Math.max(18, Math.min(maxH, fitted));
+    let cardW = Math.max(16, Math.round(cardH * 62 / 88));
+    const inner = Math.max(28, Math.floor((width - (cols - 1) * 8) / cols) - label - 8);
+    if (cardW > inner) cardW = inner;
+    let peek = widest <= 1 ? cardW : Math.floor((inner - cardW) / (widest - 1));
+    if (peek < minPeek) {
+      cardW = Math.max(16, Math.min(cardW, inner - (widest - 1) * minPeek));
+      peek = widest <= 1 ? cardW : Math.floor((inner - cardW) / Math.max(1, widest - 1));
+    }
+    peek = Math.min(cardW, Math.max(0, peek));
+    while (widest > 1 && (widest - 1) * peek + cardW > inner && peek > 0) peek--;
+    while (widest > 1 && (widest - 1) * peek + cardW > inner && cardW > 16) cardW--;
+    return { cardW, cardH, peek: Math.max(widest <= 1 ? cardW : 1, peek) };
+  }
+
+  function planTrickStrip({ seatWidth, count, maxW = 44, minPeek = 14, ratio = 88 / 62 }) {
+    const n = Math.max(0, count | 0);
+    const room = Math.max(0, Math.floor(seatWidth));
+    if (n <= 1 || room <= 0) {
+      const cardW = Math.max(12, Math.min(maxW, room || maxW));
+      return { cardW, cardH: Math.round(cardW * ratio), peek: cardW };
+    }
+    let cardW = Math.min(maxW, room);
+    let peek = Math.floor((room - cardW) / (n - 1));
+    if (peek < minPeek) {
+      cardW = Math.min(cardW, room - (n - 1) * minPeek);
+      if (cardW < 12) cardW = Math.max(12, Math.min(maxW, Math.floor(room / n)));
+      peek = Math.floor((room - cardW) / (n - 1));
+    }
+    peek = Math.min(cardW, Math.max(0, peek));
+    while ((n - 1) * peek + cardW > room && peek > 0) peek--;
+    while ((n - 1) * peek + cardW > room && cardW > 12) cardW--;
+    return { cardW, cardH: Math.round(cardW * ratio), peek: Math.max(1, peek) };
+  }
+
+  return {RANKS,SUITS,SUIT_NAMES,SEATS,TEAMS,CARDS,card,rankName,name,points,team,face,levelList,isLevel,effectiveSuit,strength,sorted,pairs,combo,comboName,profile,bestProfile,compareProfiles,decomposeCombo,validateThrow,getSmallestShape,validatePlay,trickWinner,shuffled,deal,chooseTrump,bury,play,undo,advance,progression,handsBefore,questions,review,validateSavedGame,planPlayHand,planPlayFan,planTrickStrip};
 })();
