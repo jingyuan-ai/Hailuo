@@ -690,3 +690,156 @@ dialog::backdrop { background: #142a2260; backdrop-filter: blur(3px); }
 @media(prefers-reduced-motion:reduce) {
   *,*::before,*::after { transition: none!important; scroll-behavior: auto!important; }
 }
+/* 选主：主花色按钮和各门手牌尽量落在同一屏。扣底和出牌的宽屏布局不变。 */
+.shell.play-fit.is-trump {
+  height: 100dvh;
+  height: 100svh;
+  max-height: 100svh;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  padding-top: 12px;
+  padding-bottom: 6px;
+}
+.shell.is-trump .topbar { flex: none; margin-bottom: 8px; }
+.shell.is-trump main {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+.shell.is-trump .footer { flex: none; padding-top: 4px; font-size: 13px; }
+.is-trump .play-stage {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+.is-trump .match-strip,
+.is-trump .round-info,
+.is-trump .turn-title,
+.is-trump .trump-options,
+.is-trump .feedback,
+.is-trump .play-note,
+.is-trump .others { flex: none; }
+.is-trump .match-strip { margin-bottom: 6px; padding: 8px 14px; gap: 8px 14px; }
+.is-trump .round-info { margin-bottom: 6px; padding: 8px 14px; gap: 6px 12px; }
+.is-trump .hand-panel {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  margin-top: 8px;
+  padding: 10px 12px 8px;
+}
+.is-trump .turn-title { margin-bottom: 6px; }
+.is-trump .turn-title h2 { font-size: 22px; }
+.is-trump .turn-title p { margin-top: 2px; font-size: 15px; }
+.is-trump .trump-options { margin: 0 0 8px; gap: 8px; }
+.is-trump .trump-option {
+  min-height: 48px;
+  padding: 4px 8px;
+  font-size: 16px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  white-space: nowrap;
+}
+.is-trump .trump-option span {
+  display: inline;
+  font-size: 26px;
+  line-height: 1;
+  margin: 0;
+}
+.is-trump .hand-scroll {
+  --tc-w: 52px;
+  --tc-h: 74px;
+  --tc-gap: 4px;
+  --tc-group-gap: 6px;
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: hidden;
+  padding-top: 0;
+}
+.is-trump .hand-scroll .hand-groups {
+  flex-direction: column;
+  flex-wrap: nowrap;
+  gap: var(--tc-group-gap);
+  padding-bottom: 0;
+}
+.is-trump .hand-scroll .suit-group {
+  display: flex;
+  flex-direction: row;
+  align-items: flex-start;
+  gap: 8px;
+  width: 100%;
+  max-width: 100%;
+}
+.is-trump .hand-scroll .suit-label {
+  position: static;
+  flex: 0 0 auto;
+  width: auto;
+  height: auto;
+  margin: 0;
+  padding-top: 4px;
+  overflow: visible;
+  clip: unset;
+  font-size: 13px;
+  line-height: 1.2;
+  font-weight: 650;
+  white-space: nowrap;
+}
+.is-trump .hand-scroll .suit-cards { flex: 1 1 auto; min-width: 0; gap: var(--tc-gap); flex-wrap: wrap; }
+.is-trump .hand-scroll .card {
+  width: var(--tc-w);
+  height: var(--tc-h);
+  padding: 2px 3px;
+  border-radius: 7px;
+  overflow: hidden;
+}
+.is-trump .hand-scroll .card-rank { font-size: calc(var(--tc-h) * 0.32); }
+.is-trump .hand-scroll .card-suit { font-size: calc(var(--tc-h) * 0.26); }
+.is-trump .hand-scroll .card-bottom {
+  font-size: calc(var(--tc-h) * 0.16);
+  right: 2px;
+  bottom: 1px;
+}
+.is-trump .hand-scroll .card.joker .card-rank { font-size: calc(var(--tc-h) * 0.2); }
+.is-trump .hand-scroll .card.joker .card-suit { font-size: calc(var(--tc-h) * 0.24); }
+.is-trump .hand-scroll .card .level-dot { font-size: calc(var(--tc-h) * 0.14); padding: 0 2px; }
+.is-trump .others { max-height: 72px; overflow: auto; margin-top: 6px; }
+.is-trump .play-note { margin-top: 4px; }
+html:has(.is-trump) { overflow: hidden; }
+@media (max-height: 860px) {
+  .shell.is-trump { padding-top: 6px; padding-bottom: 4px; }
+  .shell.is-trump .topbar { margin-bottom: 4px; }
+  .is-trump .brand small { display: none; }
+  .is-trump .brand-mark { height: 36px; width: 32px; font-size: 24px; }
+  .is-trump .brand h1 { font-size: 22px; }
+  .is-trump .match-strip { padding: 4px 10px; margin-bottom: 4px; }
+  .is-trump .team-level strong { font-size: 20px; }
+  .is-trump .round-info { padding: 4px 10px; margin-bottom: 4px; }
+  .is-trump .round-info strong { font-size: 16px; }
+  .is-trump .turn-title { margin-bottom: 4px; }
+  .is-trump .turn-title p,
+  .is-trump .play-note small { display: none; }
+  .is-trump .trump-options { margin-bottom: 4px; }
+  .is-trump .hand-panel { margin-top: 4px; padding: 8px 10px 4px; }
+  .is-trump .play-note { margin-top: 2px; }
+  .shell.is-trump .footer { display: none; }
+}
+@media (max-width: 620px) {
+  .shell.is-trump { padding-top: 8px; }
+  .is-trump .toolbar { flex-wrap: nowrap; margin-top: 6px; }
+  .is-trump .toolbar button { font-size: 12px; padding: 4px 2px; min-height: 36px; white-space: nowrap; }
+  .is-trump .trump-option { font-size: 13px; padding: 4px 2px; gap: 2px; }
+  .is-trump .trump-option span { font-size: 20px; }
+  .is-trump .turn-title h2 { font-size: 17px; }
+  .is-trump .round-info { flex-wrap: nowrap; font-size: 12px; }
+  .is-trump .round-info span { white-space: nowrap; }
+  .is-trump .round-info .score-track,
+  .is-trump .round-info .muted { display: none; }
+  .is-trump .round-info .right { width: auto; margin-left: auto; }
+}
