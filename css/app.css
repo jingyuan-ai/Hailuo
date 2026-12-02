@@ -907,6 +907,15 @@ html:has(.is-play) { overflow: hidden; }
   box-shadow: 0 12px 32px #172f3126;
 }
 .more-menu-list button { width: 100%; text-align: left; white-space: nowrap; }
+.is-play .toolbar { align-items: center; }
+.is-play .toolbar .view-toggle,
+.is-play .more-menu summary {
+  min-height: 40px;
+  padding: 6px 14px;
+  font-size: 16px;
+  line-height: 1.2;
+  font-weight: 600;
+}
 @media (max-height: 700px) {
   .is-play .match-strip { display: none; }
   .is-play .turn-title p { display: none; }
@@ -926,7 +935,15 @@ html:has(.is-play) { overflow: hidden; }
   .is-play .toolbar { flex-wrap: nowrap; margin-top: 6px; }
   .is-play .toolbar button,
   .is-play .more-menu { flex: 1; min-width: 0; }
-  .is-play .more-menu summary { width: 100%; min-height: 42px; padding: 6px 4px; font-size: 13px; }
+  .is-play .toolbar .view-toggle,
+  .is-play .more-menu summary {
+    width: 100%;
+    min-height: 42px;
+    padding: 6px 8px;
+    font-size: 15px;
+    line-height: 1.2;
+    font-weight: 600;
+  }
   .is-play .brand-mark { height: 32px; width: 28px; font-size: 22px; }
   .is-play .brand h1 { font-size: 20px; }
   .is-play .turn-title h2 { font-size: 17px; }
