@@ -141,12 +141,13 @@
     const throwFailMsg = g.lastThrowFail
       ? `<div class="feedback throw-fail">甩牌失败：${g.lastThrowFail.failures.map(f => f.kind === 'tractor' ? '连对' : f.kind === 'pair' ? '对子' : '单张').join('、')}被管住，强制打出最小牌型，罚 ${g.lastThrowFail.penalty} 分。</div>`
       : '';
-    const livePlay = ['play', 'trickEnd'].includes(g.phase);
+    const onTable = TABLE_PHASES.includes(g.phase);
     const foldLabel = end ? '四家手牌' : '其余三家手牌';
-    const side = livePlay
-      ? `<details class="others-fold"${othersOpen ? ' open' : ''}><summary>${foldLabel}</summary>${otherHands(g, end ? -1 : g.active, { compact: false, label: foldLabel })}</details>`
-      : (state.prefs.view === 'open' ? otherHands(g, g.active, { label: '全部四家手牌' }) : '');
-    return `<div class="play-stage">${matchStrip()}${roundInfo(g)}${['play', 'trickEnd'].includes(g.phase) ? tableHTML(g) : ''}${throwFailMsg}${end ? `<section class="panel trick-result"><div><span class="eyebrow">这一墩打完了</span><h2 id="turn-heading" tabindex="-1">${seat[g.trick.winner]}收走 ${g.trick.points} 分</h2><p class="muted">${last ? '收牌后计入底牌分数，再做三个记忆小问题。' : `接下来由${seat[g.trick.winner]}领出。收牌后，刚才的牌面会隐藏。`}</p></div><div><button class="primary" data-action="advance">${last ? '收牌，回想一下' : '收牌，下一墩'} →</button><button class="small-button quiet" data-action="undo" style="display:block;margin:8px auto 0">撤回上一手</button></div></section>` : handPanel(g)}${side}<div class="play-note flex between section-gap"><small>${state.prefs.view === 'turn' ? '只显示当前行动一家的手牌，可在顶部切换看牌方式。' : '四家手牌已展开；只有当前行动的一家可以选牌。'}</small><button class="small-button quiet" data-action="restart-dialog">重开本手</button></div></div>`;
+    const omitOthers = end ? -1 : (g.phase === 'trump' || g.phase === 'bury' ? g.dealer : g.active);
+    const side = onTable
+      ? `<details class="others-fold"${othersOpen ? ' open' : ''}><summary>${foldLabel}</summary>${otherHands(g, omitOthers, { compact: false, label: foldLabel })}</details>`
+      : '';
+    return `<div class="play-stage">${matchStrip()}${roundInfo(g)}${['play', 'trickEnd'].includes(g.phase) ? tableHTML(g) : ''}${throwFailMsg}${end ? `<section class="panel trick-result"><div><span class="eyebrow">这一墩打完了</span><h2 id="turn-heading" tabindex="-1">${seat[g.trick.winner]}收走 ${g.trick.points} 分</h2><p class="muted">${last ? '收牌后计入底牌分数，再做三个记忆小问题。' : `接下来由${seat[g.trick.winner]}领出。收牌后，刚才的牌面会隐藏。`}</p></div><div><button class="primary" data-action="advance">${last ? '收牌，回想一下' : '收牌，下一墩'} →</button><button class="small-button quiet" data-action="undo" style="display:block;margin:8px auto 0">撤回上一手</button></div></section>` : handPanel(g)}${side}<div class="play-note flex between section-gap"><small>默认只看当前一家；需要时可展开下方「${foldLabel}」。</small><button class="small-button quiet" data-action="restart-dialog">重开本手</button></div></div>`;
   }
 
   function quizPage(g) {
@@ -171,8 +172,22 @@
     return `${matchStrip()}<section class="panel result-banner"><span class="eyebrow">第 ${g.number} 手 · 已完成</span><h2 id="page-heading" tabindex="-1">${teamName[won]}赢得这一手</h2><p>抓分的${teamName[g.attacker]}拿到 <strong>${g.scores[g.attacker]} 分</strong>，${g.scores[g.attacker] >= 80 ? '达到' : '未达到'} 80 分。${teamName[won]}从 ${rank(g.levelsBefore[won])} 升到 ${rank(g.levelsAfter[won])}。</p><div class="result-grid">${g.scores.map((score, i) => `<div class="result-score"><span>${teamName[i]}</span>　<strong>${score}</strong> 分<small>${E.team(g.dealer) === i ? '庄家队' : '抓分队'}${won === i ? ' · 本手获胜' : ''}</small></div>`).join('')}</div><p class="total-note">底牌 ${g.bottomPoints} 分归${seat[g.bottomWinner]}，已计入上方得分；两队合计 200 分（不含甩牌罚分）。</p><details><summary>查看本手底牌</summary><div class="played-cards">${g.buried.map(id => cardHTML(id, g.ctx)).join('')}</div></details><div class="result-actions"><button class="primary" data-action="${m.completed ? 'newmatch-dialog' : 'deal'}">${m.completed ? '已到 A，开始新一场' : '继续下一手'} →</button><button data-action="stage">调整下一手</button></div><p class="muted" style="margin-top:12px;font-size:17px">${m.completed ? '本场已结束。新一场两队从 2 开始，也可以手动调整级别继续练。' : `下一手：${seat[m.dealer]}坐庄，打 ${rank(m.levels[E.team(m.dealer)])}${m.mode === 'dual' && m.levels[0] !== m.levels[1] ? '（双级牌）' : ''}。完成复盘后，按自己的节奏继续。`}</p></section><section class="panel section-gap"><div class="flex between"><h2>记忆回想</h2><span class="badge">${g.skipped ? '本手已跳过' : `答对 ${correct} / 3 题`}</span></div><p class="muted" style="margin-top:8px;font-size:17px">${g.usedOpen ? '本手曾展开四家手牌，成绩记在“全牌观察”中。' : '本手只查看当前一家，成绩记在“轮流记牌”中。'}</p><div class="answer-list">${g.quiz.map((q, i) => `<article class="answer-row ${g.skipped || g.answers[i] !== q.answer ? 'wrong' : ''}"><strong>${g.skipped ? '—' : g.answers[i] === q.answer ? '✓' : '○'} ${q.prompt}</strong><p>${!g.skipped ? `你的答案：${q.options[g.answers[i]]}。` : ''}${q.explanation}</p></article>`).join('')}</div></section><section class="panel section-gap"><h2>出牌与配合</h2><div class="review-list">${notes.length ? notes.map(reviewNote).join('') : `<article class="review-note"><h3>回看分数最多的一墩</h3><p>第 ${big.index + 1} 墩由${seat[big.winner]}收走 ${big.points} 分。想一想：当时谁在领牌？队友是否需要你留住大牌？</p><button class="small-button" data-action="jump-replay" data-index="${big.index}">回看这一墩 →</button></article>`}</div><p class="review-caveat">复盘只比较最后一家当时能看到的信息与合法单张选择，帮助理解当墩得失。是否值得留大牌、拆对子，还要结合后续牌势。</p></section>${replayHTML(g)}`;
   }
 
+  const TABLE_PHASES = ['trump', 'bury', 'play', 'trickEnd'];
+
+  function syncOtherHandSizing() {
+    const main = document.querySelector('.is-play #active-hand .hand-scroll');
+    if (!main) return;
+    const style = getComputedStyle(main);
+    const vars = ['--tc-w', '--tc-h', '--tc-gap', '--tc-row-gap', '--tc-peek'];
+    const fan = main.classList.contains('hand-fan');
+    for (const scroll of document.querySelectorAll('.is-play .other-hand .hand-scroll')) {
+      for (const name of vars) scroll.style.setProperty(name, style.getPropertyValue(name));
+      scroll.classList.toggle('hand-fan', fan);
+    }
+  }
+
   function fitTrumpHand() {
-    const scroll = document.querySelector('.is-trump .hand-scroll');
+    const scroll = document.querySelector('.is-trump #active-hand .hand-scroll');
     if (!scroll || scroll.clientHeight < 40) return;
     const overflows = () => {
       const last = scroll.querySelector('.suit-group:last-child');
@@ -192,6 +207,7 @@
     }
     apply(best, 'hidden');
     if (overflows()) apply(best, 'auto');
+    syncOtherHandSizing();
   }
 
   function handOverflows(scroll) {
@@ -266,6 +282,7 @@
         applyFan(fan);
       }
     }
+    syncOtherHandSizing();
   }
 
   function render() {
@@ -273,10 +290,10 @@
     const g = state.game;
     const fit = g && g.phase !== 'quiz' && g.phase !== 'review';
     const trump = g && g.phase === 'trump';
-    const live = g && (g.phase === 'play' || g.phase === 'trickEnd');
-    app.innerHTML = `<div class="shell${fit ? ' play-fit' : ''}${trump ? ' is-trump' : ''}${live ? ' is-play' : ''}">${topbar(live)}<main>${!g ? welcome() : g.phase === 'quiz' ? quizPage(g) : g.phase === 'review' ? reviewPage(g) : playing(g)}</main><footer class="footer"><span class="${saveWarning ? 'save-warning' : ''}">${escape(statusText())}</span><span>无需登录 · 离线可用 · 不限时</span></footer></div>`;
+    const table = g && TABLE_PHASES.includes(g.phase);
+    app.innerHTML = `<div class="shell${fit ? ' play-fit' : ''}${trump ? ' is-trump' : ''}${table ? ' is-play' : ''}">${topbar(table)}<main>${!g ? welcome() : g.phase === 'quiz' ? quizPage(g) : g.phase === 'review' ? reviewPage(g) : playing(g)}</main><footer class="footer"><span class="${saveWarning ? 'save-warning' : ''}">${escape(statusText())}</span><span>无需登录 · 离线可用 · 不限时</span></footer></div>`;
     if (trump) fitTrumpHand();
-    if (live) fitPlayHand();
+    else if (table) fitPlayHand();
     if (focused) document.getElementById(focused)?.focus({ preventScroll: true });
   }
 
@@ -306,7 +323,7 @@
     const g = state.game;
     g.number = m.round;
     g.levelsBefore = [...m.levels];
-    g.usedOpen = state.prefs.view === 'open';
+    g.usedOpen = false;
     othersOpen = false;
     selected = []; feedback = ''; notice = '';
     save(); render(); focusHeading();
@@ -353,7 +370,7 @@
   function closeDialog() { dialog.close(); dialogReturn?.isConnected && dialogReturn.focus({ preventScroll: true }); }
 
   function rulesDialog() {
-    showDialog('本版玩法规则', `<p>这是四家全部由你操作的双升练习。采用以下简化规则，牌局不会限时。</p><h3>发牌、选主与扣底</h3><ul><li>两副牌，共 108 张。四家各 25 张，庄家再收下 8 张底牌，选主花色后扣回 8 张。</li><li>南北一队，东西一队。按南 → 西 → 北 → 东轮流；庄家首出，此后每墩赢家领出。</li><li>本手级牌取庄家队的级别。大王、小王、所有级牌及主花色的牌，都是主牌。</li></ul><h3>主牌大小与拖拉机</h3><p>大王 ＞ 小王 ＞ 正级牌（主花色级牌）＞ 副级牌（其他花色级牌）＞ 其他主花色牌。同花色同点的两张才是一对；同门连续的对子组成拖拉机。</p><h3>甩牌（AAK 这种一次出）</h3><ul><li>首出时，可以把同门花色的多张大牌一起甩出，例如 AAK、AKK、AQQJJ、AAKKQQ、98844。</li><li>甩牌成功的条件：甩出的每个牌型（单张、对子、拖拉机）都必须是全场最大。其余三家只要有任何一张牌能大过其中任一个牌型，甩牌就失败。</li><li>甩牌失败时，强制打出甩牌中<strong>最小的那个牌型</strong>，并按被管住的张数罚分：每张 10 分，加到对方得分中。例如甩 AAK 被管住，若最小牌型是 K，则只出 K，罚 10 分。</li><li>支持的甩牌组合：纯单张（AK、AKQ）、纯对子（AA、AAKK）、单张+对子混合（AAK、AKK）、含拖拉机的组合（AAKKQQ）。</li></ul><h3>必须怎样跟牌</h3><ul><li>首出支持单张、对子、拖拉机、甩牌。</li><li>其他三家跟相同张数。有领出门类的牌必须跟；不足时必须全部跟出，再用其他牌补齐。所有主牌视为同一门。</li><li>跟对子、拖拉机时，先满足能跟出的对子数量；在这些对子中优先保留最长连对，再保留次长连对。剩余张数用同门单张补足。</li><li>只有与领出牌型相同的跟牌才可争这一墩。缺门时，可以用同样牌型的主牌毙牌；散牌、混合花色不能毙牌。</li></ul><h3>得分与升级</h3><ul><li>5 计 5 分，10 与 K 各计 10 分，两副牌共 200 分。</li><li>每墩牌分归赢家所在队；底牌分数归最后一墩的赢家，不加倍。</li><li>非庄家队拿到 80 分或以上获胜，否则庄家队获胜。胜队升一级并取得下一手庄位，升到 A 时本场结束。</li></ul><h3>双级牌模式</h3><p>在“调整级别与庄家”里可以把级牌模式改为“双级牌”。此时两队各自的级别同时生效（例如南北打 A、东西打 K，或两队都打 A、K）。级牌顺序为：正A ＞ 正K ＞ 副A ＞ 副K（按级别从高到低、同级正牌大于副牌）。</p><h3>记忆与复盘</h3><p>选牌后再按“出牌”，不会自动替任何一家出牌。每墩点击收牌后隐藏牌面，收牌前可以撤回上一家。出牌时，页面下方可以展开其余三家手牌，默认是收起的；展开后与自己的手牌同一套牌面，并记入“全牌观察”成绩。选主和扣底时，仍可在顶部切换看牌方式。</p><p>一手结束后，先做 3 个不限时回想题，再看得分与回放。出牌复盘只比较最后一家已知牌面下的合法单张选择，不能保证整局最优。</p>`);
+    showDialog('本版玩法规则', `<p>这是四家全部由你操作的双升练习。采用以下简化规则，牌局不会限时。</p><h3>发牌、选主与扣底</h3><ul><li>两副牌，共 108 张。四家各 25 张，庄家再收下 8 张底牌，选主花色后扣回 8 张。</li><li>南北一队，东西一队。按南 → 西 → 北 → 东轮流；庄家首出，此后每墩赢家领出。</li><li>本手级牌取庄家队的级别。大王、小王、所有级牌及主花色的牌，都是主牌。</li></ul><h3>主牌大小与拖拉机</h3><p>大王 ＞ 小王 ＞ 正级牌（主花色级牌）＞ 副级牌（其他花色级牌）＞ 其他主花色牌。同花色同点的两张才是一对；同门连续的对子组成拖拉机。</p><h3>甩牌（AAK 这种一次出）</h3><ul><li>首出时，可以把同门花色的多张大牌一起甩出，例如 AAK、AKK、AQQJJ、AAKKQQ、98844。</li><li>甩牌成功的条件：甩出的每个牌型（单张、对子、拖拉机）都必须是全场最大。其余三家只要有任何一张牌能大过其中任一个牌型，甩牌就失败。</li><li>甩牌失败时，强制打出甩牌中<strong>最小的那个牌型</strong>，并按被管住的张数罚分：每张 10 分，加到对方得分中。例如甩 AAK 被管住，若最小牌型是 K，则只出 K，罚 10 分。</li><li>支持的甩牌组合：纯单张（AK、AKQ）、纯对子（AA、AAKK）、单张+对子混合（AAK、AKK）、含拖拉机的组合（AAKKQQ）。</li></ul><h3>必须怎样跟牌</h3><ul><li>首出支持单张、对子、拖拉机、甩牌。</li><li>其他三家跟相同张数。有领出门类的牌必须跟；不足时必须全部跟出，再用其他牌补齐。所有主牌视为同一门。</li><li>跟对子、拖拉机时，先满足能跟出的对子数量；在这些对子中优先保留最长连对，再保留次长连对。剩余张数用同门单张补足。</li><li>只有与领出牌型相同的跟牌才可争这一墩。缺门时，可以用同样牌型的主牌毙牌；散牌、混合花色不能毙牌。</li></ul><h3>得分与升级</h3><ul><li>5 计 5 分，10 与 K 各计 10 分，两副牌共 200 分。</li><li>每墩牌分归赢家所在队；底牌分数归最后一墩的赢家，不加倍。</li><li>非庄家队拿到 80 分或以上获胜，否则庄家队获胜。胜队升一级并取得下一手庄位，升到 A 时本场结束。</li></ul><h3>双级牌模式</h3><p>在“调整级别与庄家”里可以把级牌模式改为“双级牌”。此时两队各自的级别同时生效（例如南北打 A、东西打 K，或两队都打 A、K）。级牌顺序为：正A ＞ 正K ＞ 副A ＞ 副K（按级别从高到低、同级正牌大于副牌）。</p><h3>记忆与复盘</h3><p>选牌后再按“出牌”，不会自动替任何一家出牌。每墩点击收牌后隐藏牌面，收牌前可以撤回上一家。选主、扣底与出牌时，页面下方可以展开其余三家手牌，默认收起；展开后与自己的手牌同一套牌面。展开过记入“全牌观察”成绩。</p><p>一手结束后，先做 3 个不限时回想题，再看得分与回放。出牌复盘只比较最后一家已知牌面下的合法单张选择，不能保证整局最优。</p>`);
   }
 
   function statsDialog() {
@@ -492,8 +509,8 @@
       return;
     }
     if (action === 'view') {
+      if (g && TABLE_PHASES.includes(g.phase)) return;
       state.prefs.view = state.prefs.view === 'turn' ? 'open' : 'turn';
-      if (g && ['trump', 'bury', 'play', 'trickEnd'].includes(g.phase) && state.prefs.view === 'open') { g.usedOpen = true; g.reveals++; }
       save(); render(); announce(state.prefs.view === 'open' ? '已展开四家手牌。' : '现在只看当前一家手牌。');
       return;
     }
@@ -555,16 +572,20 @@
   window.addEventListener('resize', () => {
     const phase = state.game?.phase;
     if (phase === 'trump') fitTrumpHand();
-    else if (phase === 'play' || phase === 'trickEnd') fitPlayHand();
+    else if (TABLE_PHASES.includes(phase)) fitPlayHand();
   });
   function noteOthersFold(fold) {
     if (!fold?.classList?.contains('others-fold') || fold.open === othersOpen) return;
     othersOpen = fold.open;
     const g = state.game;
-    if (!g || !['play', 'trickEnd'].includes(g.phase)) return;
+    if (!g || !TABLE_PHASES.includes(g.phase)) return;
     if (othersOpen) {
       if (!g.usedOpen) { g.usedOpen = true; g.reveals++; save(); }
-      announce('已展开其余三家手牌。只有当前行动的一家可以选牌。');
+      if (g.phase === 'trump') fitTrumpHand();
+      else fitPlayHand();
+      announce(g.phase === 'trump' || g.phase === 'bury'
+        ? '已展开其余三家手牌。'
+        : '已展开其余三家手牌。只有当前行动的一家可以选牌。');
     } else announce('已收起其余三家手牌。');
   }
   document.addEventListener('toggle', event => noteOthersFold(event.target), true);

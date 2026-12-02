@@ -896,12 +896,71 @@ html:has(.is-play) { overflow: hidden; }
 .is-play .other-hand { padding: 12px 12px 8px; }
 .is-play .other-hand h3 { font-size: 18px; margin-bottom: 8px; }
 .is-play .other-hand .hand-scroll {
+  --tc-w: 48px;
+  --tc-h: 68px;
+  --tc-gap: 4px;
+  --tc-row-gap: 6px;
+  --tc-peek: 48px;
   flex: none;
   height: auto;
   min-height: 0;
   overflow: visible;
   padding-top: 2px;
 }
+.is-play .other-hand .hand-scroll .hand-groups {
+  flex-direction: column;
+  flex-wrap: nowrap;
+  gap: var(--tc-row-gap);
+  padding: 0;
+}
+.is-play .other-hand .hand-scroll .suit-group {
+  display: flex;
+  flex-direction: row;
+  align-items: flex-start;
+  gap: 8px;
+  max-width: 100%;
+  min-width: 0;
+}
+.is-play .other-hand .hand-scroll .suit-label {
+  position: static;
+  flex: 0 0 auto;
+  width: auto;
+  height: auto;
+  margin: 0;
+  padding-top: 2px;
+  overflow: visible;
+  clip: auto;
+  font-size: 13px;
+  line-height: 1.2;
+  white-space: nowrap;
+}
+.is-play .other-hand .hand-scroll .suit-cards {
+  flex: 1 1 auto;
+  min-width: 0;
+  flex-wrap: wrap;
+  gap: var(--tc-gap);
+  align-content: flex-start;
+}
+.is-play .other-hand .hand-scroll .card {
+  width: var(--tc-w);
+  height: var(--tc-h);
+  min-width: 0;
+  min-height: 0;
+  padding: 2px 3px;
+  border-radius: 7px;
+}
+.is-play .other-hand .hand-scroll .card-rank { font-size: calc(var(--tc-h) * 0.32); }
+.is-play .other-hand .hand-scroll .card-suit { font-size: calc(var(--tc-h) * 0.26); }
+.is-play .other-hand .hand-scroll .card-bottom { font-size: calc(var(--tc-h) * 0.16); right: 2px; bottom: 1px; }
+.is-play .other-hand .hand-scroll .card.joker .card-rank { font-size: calc(var(--tc-h) * 0.2); }
+.is-play .other-hand .hand-scroll .card.joker .card-suit { font-size: calc(var(--tc-h) * 0.24); }
+.is-play .other-hand .hand-scroll .card .level-dot { font-size: calc(var(--tc-h) * 0.14); padding: 0 2px; }
+.is-play .other-hand .hand-scroll.hand-fan .suit-cards { flex-wrap: nowrap; gap: 0; }
+.is-play .other-hand .hand-scroll.hand-fan .card {
+  flex: 0 0 auto;
+  margin-left: calc(var(--tc-peek) - var(--tc-w));
+}
+.is-play .other-hand .hand-scroll.hand-fan .suit-cards .card:first-child { margin-left: 0; }
 .more-menu { position: relative; }
 .more-menu summary {
   list-style: none;
@@ -1058,7 +1117,7 @@ html:has(.is-play) { overflow: hidden; }
 .is-trump .trump-options,
 .is-trump .feedback,
 .is-trump .play-note,
-.is-trump .others { flex: none; }
+.is-trump .others-fold { flex: none; }
 .is-trump .match-strip { margin-bottom: 6px; padding: 8px 14px; gap: 8px 14px; }
 .is-trump .round-info { margin-bottom: 6px; padding: 8px 14px; gap: 6px 12px; }
 .is-trump .hand-panel {
@@ -1146,8 +1205,9 @@ html:has(.is-play) { overflow: hidden; }
 .is-trump .hand-scroll .card.joker .card-rank { font-size: calc(var(--tc-h) * 0.2); }
 .is-trump .hand-scroll .card.joker .card-suit { font-size: calc(var(--tc-h) * 0.24); }
 .is-trump .hand-scroll .card .level-dot { font-size: calc(var(--tc-h) * 0.14); padding: 0 2px; }
-.is-trump .others { max-height: 72px; overflow: auto; margin-top: 6px; }
 .is-trump .play-note { margin-top: 4px; }
+.is-trump.is-play .others-fold { margin-top: 6px; flex: none; }
+.is-trump.is-play .play-note { display: none; }
 html:has(.is-trump) { overflow: hidden; }
 @media (max-height: 860px) {
   .shell.is-trump { padding-top: 6px; padding-bottom: 4px; }
