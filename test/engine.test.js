@@ -75,6 +75,18 @@ test('two-column fan fits a short wide hand', () => {
   assert.ok(fan.peek >= 1 && fan.peek <= fan.cardW);
 });
 
+test('narrow phone trick strip stays short so the hand can stay readable', () => {
+  const one = T.planTrickStrip({ seatWidth: 80, count: 1, maxW: 28 });
+  assert.ok(one.cardW <= 28);
+  assert.ok(one.cardH <= 42);
+  const many = T.planTrickStrip({ seatWidth: 80, count: 6, maxW: 28, minPeek: 11 });
+  assert.ok((6 - 1) * many.peek + many.cardW <= 80);
+  assert.ok(many.cardH <= 42);
+  const hand = T.planPlayHand({ width: 348, height: 280, counts: [10, 8, 5, 2], label: 20, pad: 4 });
+  assert.equal(hand.fits, true);
+  assert.ok(hand.cardH >= 48);
+});
+
 test('trick strip stays inside the seat', () => {
   const single = T.planTrickStrip({ seatWidth: 180, count: 1 });
   assert.equal(single.peek, single.cardW);

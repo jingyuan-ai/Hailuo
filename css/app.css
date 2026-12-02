@@ -217,6 +217,7 @@ small { font-size: 16px; }
 .hand-groups { display: flex; flex-wrap: wrap; gap: 17px 23px; padding-bottom: 24px; }
 .suit-group { max-width: 100%; }
 .suit-label { font-size: 16px; color: var(--muted); margin: 0 0 9px; font-weight: 650; }
+.suit-label-short { display: none; }
 .suit-cards { display: flex; flex-wrap: wrap; gap: 8px; }
 .hand-actions {
   position: sticky; bottom: 0;
@@ -932,22 +933,41 @@ html:has(.is-play) { overflow: hidden; }
   .is-play .topbar { margin-bottom: 4px; }
 }
 @media (max-width: 620px) {
-  .is-play .toolbar { flex-wrap: nowrap; margin-top: 6px; }
+  .is-play .topbar { display: flex; align-items: center; gap: 8px; margin-bottom: 4px; }
+  .is-play .toolbar { flex: 1; min-width: 0; margin-top: 0; flex-wrap: nowrap; }
   .is-play .toolbar button,
   .is-play .more-menu { flex: 1; min-width: 0; }
   .is-play .toolbar .view-toggle,
   .is-play .more-menu summary {
     width: 100%;
-    min-height: 42px;
+    min-height: 40px;
     padding: 6px 8px;
     font-size: 15px;
     line-height: 1.2;
     font-weight: 600;
   }
-  .is-play .brand-mark { height: 32px; width: 28px; font-size: 22px; }
-  .is-play .brand h1 { font-size: 20px; }
+  .is-play .brand-mark { height: 28px; width: 24px; font-size: 18px; }
+  .is-play .brand h1 { font-size: 18px; }
+  .is-play .seats { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 3px; }
+  .is-play .table { padding: 4px 6px 6px; }
+  .is-play .table-head { margin-bottom: 2px; }
+  .is-play .table-head strong { font-size: 13px; }
+  .is-play .seat,
+  .is-play .seat.current { padding: 2px 2px 3px; }
+  .is-play .seat-header { flex-direction: row; align-items: center; justify-content: space-between; gap: 2px; }
+  .is-play .seat-header strong { font-size: 12px; line-height: 1.1; }
+  .is-play .badge { font-size: 9px; padding: 0 3px; line-height: 1.3; }
+  .is-play .seat-placeholder { min-height: 0; padding: 0; font-size: 10px; line-height: 1.15; }
+  .is-play .played-cards { margin-top: 2px; }
+  .is-play .hand-scroll .suit-label { position: relative; width: auto; margin: 0; padding-top: 4px; font-size: 16px; line-height: 1; }
+  .is-play .hand-scroll .suit-label-long {
+    position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0, 0, 0, 0);
+  }
+  .is-play .hand-scroll .suit-label-short { display: inline; }
   .is-play .turn-title h2 { font-size: 17px; }
-  .is-play .hand-actions .primary { min-height: 44px; }
+  .is-play .selection-count { white-space: nowrap; flex: 0 1 auto; min-width: 0; font-size: 14px; }
+  .is-play .hand-actions { flex-wrap: wrap; }
+  .is-play .hand-actions .primary { width: auto; flex: 1 1 120px; min-width: 96px; min-height: 44px; margin: 0; }
 }
 @media (max-height: 520px) and (min-width: 700px) {
   .is-play .play-stage {
