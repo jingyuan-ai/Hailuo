@@ -66,7 +66,11 @@
       if (!groups.has(suit)) groups.set(suit, []);
       groups.get(suit).push(id);
     }
-    return `<div class="hand-groups">${[...groups].map(([suit, cards]) => `<div class="suit-group"><div class="suit-label">${suit === 'T' ? '主牌' : E.SUIT_NAMES[Number(suit)]} · ${cards.length} 张</div><div class="suit-cards">${cards.map(id => cardHTML(id, ctx, options)).join('')}</div></div>`).join('')}</div>`;
+    return `<div class="hand-groups">${[...groups].map(([suit, cards]) => {
+      const longName = suit === 'T' ? '主牌' : E.SUIT_NAMES[Number(suit)];
+      const shortName = suit === 'T' ? '主' : E.SUITS[Number(suit)];
+      return `<div class="suit-group"><div class="suit-label"><span class="suit-label-long">${longName} · ${cards.length} 张</span><span class="suit-label-short" aria-hidden="true">${shortName}</span></div><div class="suit-cards">${cards.map(id => cardHTML(id, ctx, options)).join('')}</div></div>`;
+    }).join('')}</div>`;
   }
 
   function topbar(compact = false) {
@@ -201,7 +205,13 @@
     if (!seats.length) return;
     const counts = seats.map(seatEl => seatEl.querySelectorAll('.played-cards .card').length);
     const room = Math.min(...seats.map(seatEl => seatEl.clientWidth));
-    const plan = E.planTrickStrip({ seatWidth: Math.max(0, room - 10), count: Math.max(0, ...counts) });
+    const narrow = room > 0 && room < 140;
+    const plan = E.planTrickStrip({
+      seatWidth: Math.max(0, room - (narrow ? 4 : 10)),
+      count: Math.max(0, ...counts),
+      maxW: narrow ? 28 : 44,
+      minPeek: narrow ? 11 : 14,
+    });
     table.style.setProperty('--pc-w', plan.cardW + 'px');
     table.style.setProperty('--pc-h', plan.cardH + 'px');
     table.style.setProperty('--pc-peek', plan.peek + 'px');
