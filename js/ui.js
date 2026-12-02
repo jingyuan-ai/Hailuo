@@ -148,11 +148,36 @@
     return `${matchStrip()}<section class="panel result-banner"><span class="eyebrow">第 ${g.number} 手 · 已完成</span><h2 id="page-heading" tabindex="-1">${teamName[won]}赢得这一手</h2><p>抓分的${teamName[g.attacker]}拿到 <strong>${g.scores[g.attacker]} 分</strong>，${g.scores[g.attacker] >= 80 ? '达到' : '未达到'} 80 分。${teamName[won]}从 ${rank(g.levelsBefore[won])} 升到 ${rank(g.levelsAfter[won])}。</p><div class="result-grid">${g.scores.map((score, i) => `<div class="result-score"><span>${teamName[i]}</span>　<strong>${score}</strong> 分<small>${E.team(g.dealer) === i ? '庄家队' : '抓分队'}${won === i ? ' · 本手获胜' : ''}</small></div>`).join('')}</div><p class="total-note">底牌 ${g.bottomPoints} 分归${seat[g.bottomWinner]}，已计入上方得分；两队合计 200 分（不含甩牌罚分）。</p><details><summary>查看本手底牌</summary><div class="played-cards">${g.buried.map(id => cardHTML(id, g.ctx)).join('')}</div></details><div class="result-actions"><button class="primary" data-action="${m.completed ? 'newmatch-dialog' : 'deal'}">${m.completed ? '已到 A，开始新一场' : '继续下一手'} →</button><button data-action="stage">调整下一手</button></div><p class="muted" style="margin-top:12px;font-size:17px">${m.completed ? '本场已结束。新一场两队从 2 开始，也可以手动调整级别继续练。' : `下一手：${seat[m.dealer]}坐庄，打 ${rank(m.levels[E.team(m.dealer)])}${m.mode === 'dual' && m.levels[0] !== m.levels[1] ? '（双级牌）' : ''}。完成复盘后，按自己的节奏继续。`}</p></section><section class="panel section-gap"><div class="flex between"><h2>记忆回想</h2><span class="badge">${g.skipped ? '本手已跳过' : `答对 ${correct} / 3 题`}</span></div><p class="muted" style="margin-top:8px;font-size:17px">${g.usedOpen ? '本手曾展开四家手牌，成绩记在“全牌观察”中。' : '本手只查看当前一家，成绩记在“轮流记牌”中。'}</p><div class="answer-list">${g.quiz.map((q, i) => `<article class="answer-row ${g.skipped || g.answers[i] !== q.answer ? 'wrong' : ''}"><strong>${g.skipped ? '—' : g.answers[i] === q.answer ? '✓' : '○'} ${q.prompt}</strong><p>${!g.skipped ? `你的答案：${q.options[g.answers[i]]}。` : ''}${q.explanation}</p></article>`).join('')}</div></section><section class="panel section-gap"><h2>出牌与配合</h2><div class="review-list">${notes.length ? notes.map(reviewNote).join('') : `<article class="review-note"><h3>回看分数最多的一墩</h3><p>第 ${big.index + 1} 墩由${seat[big.winner]}收走 ${big.points} 分。想一想：当时谁在领牌？队友是否需要你留住大牌？</p><button class="small-button" data-action="jump-replay" data-index="${big.index}">回看这一墩 →</button></article>`}</div><p class="review-caveat">复盘只比较最后一家当时能看到的信息与合法单张选择，帮助理解当墩得失。是否值得留大牌、拆对子，还要结合后续牌势。</p></section>${replayHTML(g)}`;
   }
 
+  function fitTrumpHand() {
+    const scroll = document.querySelector('.is-trump .hand-scroll');
+    if (!scroll || scroll.clientHeight < 40) return;
+    const overflows = () => {
+      const last = scroll.querySelector('.suit-group:last-child');
+      return !!last && last.getBoundingClientRect().bottom > scroll.getBoundingClientRect().bottom + 1;
+    };
+    const apply = (w, scrollY) => {
+      scroll.style.setProperty('--tc-w', w + 'px');
+      scroll.style.setProperty('--tc-h', Math.round(w * 88 / 62) + 'px');
+      scroll.style.overflowY = scrollY;
+    };
+    let lo = 22, hi = Math.min(62, Math.floor(scroll.clientWidth)), best = 22;
+    while (lo <= hi) {
+      const w = (lo + hi) >> 1;
+      apply(w, 'hidden');
+      if (!overflows()) { best = w; lo = w + 1; }
+      else hi = w - 1;
+    }
+    apply(best, 'hidden');
+    if (overflows()) apply(best, 'auto');
+  }
+
   function render() {
     const focused = document.activeElement?.id;
     const g = state.game;
     const fit = g && g.phase !== 'quiz' && g.phase !== 'review';
-    app.innerHTML = `<div class="shell${fit ? ' play-fit' : ''}">${topbar()}<main>${!g ? welcome() : g.phase === 'quiz' ? quizPage(g) : g.phase === 'review' ? reviewPage(g) : playing(g)}</main><footer class="footer"><span class="${saveWarning ? 'save-warning' : ''}">${escape(statusText())}</span><span>无需登录 · 离线可用 · 不限时</span></footer></div>`;
+    const trump = g && g.phase === 'trump';
+    app.innerHTML = `<div class="shell${fit ? ' play-fit' : ''}${trump ? ' is-trump' : ''}">${topbar()}<main>${!g ? welcome() : g.phase === 'quiz' ? quizPage(g) : g.phase === 'review' ? reviewPage(g) : playing(g)}</main><footer class="footer"><span class="${saveWarning ? 'save-warning' : ''}">${escape(statusText())}</span><span>无需登录 · 离线可用 · 不限时</span></footer></div>`;
+    if (trump) fitTrumpHand();
     if (focused) document.getElementById(focused)?.focus({ preventScroll: true });
   }
 
@@ -427,5 +452,6 @@
     try { handle(el.dataset.action, el); }
     catch (error) { feedback = error.message || '这一步没有完成，请重新选择。'; render(); announce(feedback); document.getElementById('play-error')?.scrollIntoView({ block: 'nearest' }); }
   });
+  window.addEventListener('resize', () => { if (state.game?.phase === 'trump') fitTrumpHand(); });
   load(); render();
 })();
