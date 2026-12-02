@@ -860,22 +860,47 @@ html:has(.is-play) { overflow: hidden; }
 .is-play .hand-actions { position: static; padding-top: 6px; padding-bottom: calc(6px + var(--safe-b)); }
 .is-play .trick-result { margin-top: 6px; padding: 12px; }
 .is-play .play-note { display: none; }
-.is-play .others-fold { margin-top: 2px; }
-.is-play .others-fold > summary { font-size: 14px; padding: 2px 0; }
+.is-play .others-fold { margin-top: 6px; flex: none; }
+.is-play .others-fold > summary {
+  font-size: 16px;
+  font-weight: 650;
+  min-height: 44px;
+  padding: 8px 2px;
+  cursor: pointer;
+}
+.is-play .others {
+  height: auto;
+  max-height: none;
+  overflow: visible;
+  grid-template-columns: 1fr;
+  gap: 10px;
+  margin-top: 8px;
+}
 .is-play .others-fold[open] .others {
-  position: absolute;
-  left: 8px;
-  right: 8px;
-  bottom: 8px;
-  z-index: 5;
-  max-height: min(46svh, 380px);
-  overflow: auto;
-  margin: 0;
-  padding: 8px;
-  background: var(--surface);
-  border: 1px solid var(--line);
-  border-radius: 14px;
-  box-shadow: 0 12px 40px #172f3126;
+  position: static;
+  height: auto;
+  max-height: none;
+  overflow: visible;
+  margin: 8px 0 12px;
+  padding: 0;
+  background: transparent;
+  border: 0;
+  box-shadow: none;
+}
+.is-play .play-stage:has(.others-fold[open]) { overflow: auto; }
+.is-play .play-stage:has(.others-fold[open]) .hand-panel {
+  flex: 0 0 auto;
+  height: 52svh;
+  min-height: 280px;
+}
+.is-play .other-hand { padding: 12px 12px 8px; }
+.is-play .other-hand h3 { font-size: 18px; margin-bottom: 8px; }
+.is-play .other-hand .hand-scroll {
+  flex: none;
+  height: auto;
+  min-height: 0;
+  overflow: visible;
+  padding-top: 2px;
 }
 .more-menu { position: relative; }
 .more-menu summary {
@@ -909,7 +934,6 @@ html:has(.is-play) { overflow: hidden; }
 }
 .more-menu-list button { width: 100%; text-align: left; white-space: nowrap; }
 .is-play .toolbar { align-items: center; }
-.is-play .toolbar .view-toggle,
 .is-play .more-menu summary {
   min-height: 40px;
   padding: 6px 14px;
@@ -934,14 +958,13 @@ html:has(.is-play) { overflow: hidden; }
 }
 @media (max-width: 620px) {
   .is-play .topbar { display: flex; align-items: center; gap: 8px; margin-bottom: 4px; }
-  .is-play .toolbar { flex: 1; min-width: 0; margin-top: 0; flex-wrap: nowrap; }
-  .is-play .toolbar button,
-  .is-play .more-menu { flex: 1; min-width: 0; }
-  .is-play .toolbar .view-toggle,
+  .is-play .toolbar { flex: 0 0 auto; min-width: 0; margin: 0 0 0 auto; flex-wrap: nowrap; justify-content: flex-end; }
+  .is-play .more-menu { flex: 0 0 auto; }
   .is-play .more-menu summary {
-    width: 100%;
+    width: auto;
+    min-width: 72px;
     min-height: 40px;
-    padding: 6px 8px;
+    padding: 6px 14px;
     font-size: 15px;
     line-height: 1.2;
     font-weight: 600;
