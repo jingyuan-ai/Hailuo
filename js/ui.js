@@ -74,14 +74,11 @@
   }
 
   function topbar(compact = false) {
-    const open = state.prefs.view === 'open';
-    const mode = open ? '全部四家' : '当前一家';
-    const view = compact ? '' : `<button data-action="view" class="view-toggle" aria-pressed="${open}" aria-label="看牌：${mode}，点击切换" title="看牌：${mode}，点击切换"><span class="view-label-long">看牌：</span>${mode} <span aria-hidden="true">⇄</span></button>`;
     const feedback = `<button data-action="wish">反馈问题</button>`;
     const rest = `<button data-action="rules">玩法规则</button><button data-action="stats">练习记录</button>${compact ? '<button data-action="restart-dialog">重开本手</button>' : ''}<button data-action="restart-all-dialog">重新开始</button>`;
     const tools = compact
       ? `<details class="more-menu"><summary>更多</summary><div class="more-menu-list">${rest}${feedback}</div></details>`
-      : `${feedback}${view}${rest}`;
+      : `${feedback}${rest}`;
     return `<header class="topbar"><div class="brand"><div class="brand-mark" aria-hidden="true">♠</div><div><h1>双升练习</h1><small>慢慢打，记得牢</small></div></div><nav class="toolbar" aria-label="游戏工具">${tools}</nav></header>`;
   }
 
@@ -92,7 +89,7 @@
   }
 
   function welcome() {
-    return `${matchStrip()}<section class="panel intro"><span class="eyebrow">一人练习 · 四家轮流</span><h2>把每一手，慢慢想清楚。</h2><p>你来替四家出牌，南北一队、东西一队。<br>想专心记牌，就只看当前一家；想琢磨配合，就展开四家手牌。</p><button class="primary" data-action="deal">发牌，开始练习 <span aria-hidden="true">→</span></button><p style="margin-top:16px;font-size:17px">本手庄家：${seat[state.match.dealer]} · 级牌 ${rank(state.match.levels[E.team(state.match.dealer)])}${state.match.mode === 'dual' && state.match.levels[0] !== state.match.levels[1] ? '（双级牌：' + rank(state.match.levels[0]) + '、' + rank(state.match.levels[1]) + '同时生效）' : ''}</p></section><div class="steps"><section class="panel step"><span class="step-number">1</span><h3>选主，扣底</h3><p>庄家收下底牌，选主花色，再扣回 8 张。</p></section><section class="panel step"><span class="step-number">2</span><h3>四家轮流出牌</h3><p>点一下选牌，再点“出牌”。每墩打完，由你点击收牌。</p></section><section class="panel step"><span class="step-number">3</span><h3>回想，再复盘</h3><p>先回答 3 个记忆小问题，再回看出牌与配合。</p></section></div>`;
+    return `${matchStrip()}<section class="panel intro"><span class="eyebrow">一人练习 · 四家轮流</span><h2>把每一手，慢慢想清楚。</h2><p>你来替四家出牌，南北一队、东西一队。<br>出牌时默认只看当前一家，需要时再展开下方的其余三家。</p><button class="primary" data-action="deal">发牌，开始练习 <span aria-hidden="true">→</span></button><p style="margin-top:16px;font-size:17px">本手庄家：${seat[state.match.dealer]} · 级牌 ${rank(state.match.levels[E.team(state.match.dealer)])}${state.match.mode === 'dual' && state.match.levels[0] !== state.match.levels[1] ? '（双级牌：' + rank(state.match.levels[0]) + '、' + rank(state.match.levels[1]) + '同时生效）' : ''}</p></section><div class="steps"><section class="panel step"><span class="step-number">1</span><h3>选主，扣底</h3><p>庄家收下底牌，选主花色，再扣回 8 张。</p></section><section class="panel step"><span class="step-number">2</span><h3>四家轮流出牌</h3><p>点一下选牌，再点“出牌”。每墩打完，由你点击收牌。</p></section><section class="panel step"><span class="step-number">3</span><h3>回想，再复盘</h3><p>先回答 3 个记忆小问题，再回看出牌与配合。</p></section></div>`;
   }
 
   function roundInfo(g) {
@@ -506,12 +503,6 @@
       closeDialog();
       if (fresh) { state.match.round = 0; return startHand(); }
       save(); render(); announce('下一手的级别与庄家已调整。');
-      return;
-    }
-    if (action === 'view') {
-      if (g && TABLE_PHASES.includes(g.phase)) return;
-      state.prefs.view = state.prefs.view === 'turn' ? 'open' : 'turn';
-      save(); render(); announce(state.prefs.view === 'open' ? '已展开四家手牌。' : '现在只看当前一家手牌。');
       return;
     }
     if (action === 'deal') return startHand();

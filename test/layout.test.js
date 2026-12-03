@@ -31,6 +31,13 @@ test('opening others-fold on trump or bury marks full-hand observation', () => {
   assert.match(ui, /if \(!g\.usedOpen\) \{ g\.usedOpen = true; g\.reveals\+\+; save\(\); \}/);
 });
 
+test('no screen keeps the four-hand view toggle', () => {
+  assert.doesNotMatch(ui, /data-action="view"/);
+  assert.doesNotMatch(ui, /全部四家/);
+  assert.doesNotMatch(ui, /view-toggle/);
+  assert.doesNotMatch(css, /view-label-/);
+});
+
 test('play-fit shell applies is-play on all table phases', () => {
   assert.match(ui, /\$\{table \? ' is-play' : ''\}/);
   for (const phase of TABLE_PHASES) {
