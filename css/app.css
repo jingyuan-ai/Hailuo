@@ -349,13 +349,11 @@ dialog::backdrop { background: #142a2260; backdrop-filter: blur(3px); }
 .red-text { color: var(--red); }
 .total-note { font-size: 18px; margin-top: 14px; }
 .startup-error { margin: 30px; padding: 24px; background: white; border-radius: 14px; }
-@media(min-width:900px) { .view-label-short { display: none; } }
 @media(max-width:899px) {
   .shell { padding: 20px; }
   .topbar { align-items: flex-start; }
   .toolbar { gap: 8px; }
   .toolbar button { font-size: 17px; padding: 8px 12px; }
-  .view-label-long { display: none; }
   .match-strip { gap: 12px; padding: 14px 18px; }
   .seats { gap: 8px; }
   .seat { padding: 10px; }
