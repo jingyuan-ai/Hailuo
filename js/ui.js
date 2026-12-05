@@ -6,10 +6,14 @@
   const initial = () => ({
     version: 1,
     prefs: { view: 'turn' },
-    match: { levels: [2,2], dealer: 0, round: 0, completed: false, mode: 'standard' },
+    match: { levels: [2,2], dealer: 0, round: 0, completed: false, mode: 'standard', companion: false, aiStyle: 'steady', aiDifficulty: 0.7, humanSeat: 0 },
     game: null,
     stats: { hands: 0, wins: [0,0], quiz: { turn: { correct: 0, total: 0 }, open: { correct: 0, total: 0 } }, recent: [] }
   });
+  const AI = globalThis.TractorAI;
+  const isCompanionOn = () => state.match.companion;
+  const isHumanSeat = seat => !isCompanionOn() || seat === state.match.humanSeat;
+  let aiTimer = null, aiPending = false;
   let state = initial();
   const escape = value => String(value).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   const rank = E.rankName, seat = E.SEATS, teamName = E.TEAMS;
@@ -25,6 +29,10 @@
       const stats = parsed.stats;
       if (parsed.version !== 1 || !levelsOK(parsed.match?.levels) || ![0,1,2,3].includes(parsed.match.dealer) || !count(parsed.match.round) || typeof parsed.match.completed !== 'boolean' || !['turn','open'].includes(parsed.prefs?.view)) throw new Error('invalid settings');
       if (!['standard','dual'].includes(parsed.match.mode)) parsed.match.mode = 'standard';
+      if (typeof parsed.match.companion !== 'boolean') parsed.match.companion = false;
+      if (!AI.STYLES.includes(parsed.match.aiStyle)) parsed.match.aiStyle = 'steady';
+      if (typeof parsed.match.aiDifficulty !== 'number' || parsed.match.aiDifficulty < 0 || parsed.match.aiDifficulty > 1) parsed.match.aiDifficulty = 0.7;
+      if (![0,1,2,3].includes(parsed.match.humanSeat)) parsed.match.humanSeat = 0;
       if (!count(stats?.hands) || !Array.isArray(stats.wins) || stats.wins.length !== 2 || !stats.wins.every(count) || !Array.isArray(stats.recent) || stats.recent.length > 50) throw new Error('invalid statistics');
       for (const bucket of ['turn','open']) if (!count(stats.quiz?.[bucket]?.correct) || !count(stats.quiz[bucket].total) || stats.quiz[bucket].correct > stats.quiz[bucket].total) throw new Error('invalid quiz statistics');
       for (const row of stats.recent) if (!count(row.id) || ![0,1].includes(row.winner) || !E.RANKS.includes(row.level) || !['turn','open'].includes(row.mode) || !(row.quiz === null || [0,1,2,3].includes(row.quiz)) || typeof row.date !== 'string' || !Number.isFinite(Date.parse(row.date)) || !Array.isArray(row.scores) || row.scores.length !== 2 || !row.scores.every(n => count(n) && n <= 400)) throw new Error('invalid history');
@@ -58,6 +66,16 @@
   }
   function inlineCard(id) { const c = E.card(id); return `<span class="inline-card ${c.suit === 1 || c.suit === 3 || c.rank === 16 ? 'red-text' : ''}">${E.name(id)}</span>`; }
 
+  function cardBackHTML({ compact = false, count = 1 } = {}) {
+    const cls = ['card', 'back', compact ? 'compact' : ''].filter(Boolean).join(' ');
+    return `<span class="${cls}" role="img" aria-label="背面牌"></span>`.repeat(count);
+  }
+
+  function hiddenHandHTML(count, { compact = false } = {}) {
+    if (!count) return '<p class="empty-hand">手牌已出完</p>';
+    return `<div class="hand-groups"><div class="suit-group"><div class="suit-label"><span class="suit-label-long">背面 · ${count} 张</span></div><div class="suit-cards">${cardBackHTML({ compact, count })}</div></div></div>`;
+  }
+
   function handHTML(ids, ctx, options = {}) {
     if (!ids.length) return '<p class="empty-hand">手牌已出完</p>';
     const groups = new Map();
@@ -88,8 +106,16 @@
     return `<div class="panel match-strip"><div class="team-level"><span>南北队</span><strong>${rank(m.levels[0])}</strong><small>级</small></div><div class="divider"></div><div class="team-level team-b"><span>东西队</span><strong>${rank(m.levels[1])}</strong><small>级</small></div>${modeTag}<div class="right"><span class="muted">${state.game ? '第 ' + state.game.number + ' 手' : '两队分别升级'}</span>${!state.game || state.game.phase === 'review' ? '<button class="small-button quiet" data-action="stage" style="margin-left:12px">调整级别与庄家</button>' : ''}</div></div>`;
   }
 
+  function companionControls() {
+    const m = state.match;
+    const styles = AI.STYLES.map(s => `<option value="${s}" ${m.aiStyle === s ? 'selected' : ''}>${AI.STYLE_NAMES[s]}</option>`).join('');
+    const checked = m.companion ? 'checked' : '';
+    return `<section class="panel companion-panel"><div class="companion-row"><label class="companion-toggle"><input type="checkbox" id="companion-toggle" data-action="toggle-companion" ${checked}><span>陪打模式</span></label><p class="muted">你坐${seat[m.humanSeat]}，其余三家由 AI 代出。AI 不会看你的牌。</p></div><div class="companion-options${m.companion ? '' : ' disabled'}"><div class="field"><label for="ai-style">AI 风格</label><select id="ai-style" data-action="ai-style">${styles}</select></div><div class="field"><label for="ai-difficulty">AI 难度</label><input id="ai-difficulty" data-action="ai-difficulty" type="range" min="1" max="5" step="1" value="${Math.round(m.aiDifficulty * 5)}"></div></div></section>`;
+  }
+
   function welcome() {
-    return `${matchStrip()}<section class="panel intro"><span class="eyebrow">一人练习 · 四家轮流</span><h2>把每一手，慢慢想清楚。</h2><p>你来替四家出牌，南北一队、东西一队。<br>出牌时默认只看当前一家，需要时再展开下方的其余三家。</p><button class="primary" data-action="deal">发牌，开始练习 <span aria-hidden="true">→</span></button><p style="margin-top:16px;font-size:17px">本手庄家：${seat[state.match.dealer]} · 级牌 ${rank(state.match.levels[E.team(state.match.dealer)])}${state.match.mode === 'dual' && state.match.levels[0] !== state.match.levels[1] ? '（双级牌：' + rank(state.match.levels[0]) + '、' + rank(state.match.levels[1]) + '同时生效）' : ''}</p></section><div class="steps"><section class="panel step"><span class="step-number">1</span><h3>选主，扣底</h3><p>庄家收下底牌，选主花色，再扣回 8 张。</p></section><section class="panel step"><span class="step-number">2</span><h3>四家轮流出牌</h3><p>点一下选牌，再点“出牌”。每墩打完，由你点击收牌。</p></section><section class="panel step"><span class="step-number">3</span><h3>回想，再复盘</h3><p>先回答 3 个记忆小问题，再回看出牌与配合。</p></section></div>`;
+    const m = state.match;
+    return `${matchStrip()}${companionControls()}<section class="panel intro"><span class="eyebrow">${m.companion ? '一人练习 · AI 陪打' : '一人练习 · 四家轮流'}</span><h2>把每一手，慢慢想清楚。</h2><p>${m.companion ? '你坐' + seat[m.humanSeat] + '，AI 替你打其余三家。' : '你来替四家出牌，南北一队、东西一队。'}<br>出牌时默认只看当前一家，需要时再展开下方的其余三家。</p><button class="primary" data-action="deal">发牌，开始练习 <span aria-hidden="true">→</span></button><p style="margin-top:16px;font-size:17px">本手庄家：${seat[m.dealer]} · 级牌 ${rank(m.levels[E.team(m.dealer)])}${m.mode === 'dual' && m.levels[0] !== m.levels[1] ? '（双级牌：' + rank(m.levels[0]) + '、' + rank(m.levels[1]) + '同时生效）' : ''}</p></section><div class="steps"><section class="panel step"><span class="step-number">1</span><h3>选主，扣底</h3><p>庄家收下底牌，选主花色，再扣回 8 张。</p></section><section class="panel step"><span class="step-number">2</span><h3>四家轮流出牌</h3><p>${m.companion ? '到你时选牌出牌，其余三家由 AI 按风格行动。' : '点一下选牌，再点“出牌”。每墩打完，由你点击收牌。'}</p></section><section class="panel step"><span class="step-number">3</span><h3>回想，再复盘</h3><p>先回答 3 个记忆小问题，再回看出牌与配合。</p></section></div>`;
   }
 
   function roundInfo(g) {
@@ -110,27 +136,32 @@
   }
 
   function otherHands(g, omit, { compact = true, label = '其余三家手牌' } = {}) {
+    const hide = isCompanionOn();
     return `<section class="others" aria-label="${label}">${seat.map((labelName, i) => {
       if (i === omit) return '';
-      const cards = handHTML(g.hands[i], g.ctx, { compact });
-      const body = compact ? cards : `<div class="hand-scroll">${cards}</div>`;
-      return `<div class="panel other-hand" data-hand-seat="${i}"><h3>${labelName} <span class="badge ${E.team(i) ? 'ochre' : ''}">${teamName[E.team(i)]}</span> <small>${g.hands[i].length} 张</small></h3>${body}</div>`;
+      const visible = !hide || isHumanSeat(i);
+      const cards = visible ? handHTML(g.hands[i], g.ctx, { compact }) : hiddenHandHTML(g.hands[i].length, { compact });
+      const body = compact ? cards : `<div class="hand-scroll"${visible ? '' : ' aria-hidden="true"'}>${cards}</div>`;
+      return `<div class="panel other-hand${visible ? '' : ' hidden-hand'}" data-hand-seat="${i}"><h3>${labelName} <span class="badge ${E.team(i) ? 'ochre' : ''}">${teamName[E.team(i)]}</span> <small>${g.hands[i].length} 张</small></h3>${body}</div>`;
     }).join('')}</section>`;
   }
 
   function handPanel(g) {
     const choosing = g.phase === 'trump', burying = g.phase === 'bury', lead = g.trick.plays[0]?.cards;
-    const title = choosing ? `${seat[g.dealer]}坐庄，请选主花色` : burying ? `${seat[g.dealer]}扣底，选出 8 张牌` : `轮到${seat[g.active]}出牌`;
+    const aiTurn = isCompanionOn() && !isHumanSeat(g.active);
+    const dealerAi = isCompanionOn() && !isHumanSeat(g.dealer);
+    const title = choosing ? (dealerAi ? `AI 替${seat[g.dealer]}选主` : `${seat[g.dealer]}坐庄，请选主花色`) : burying ? (dealerAi ? `AI 替${seat[g.dealer]}扣底` : `${seat[g.dealer]}扣底，选出 8 张牌`) : aiTurn ? `AI 替${seat[g.active]}思考中…` : `轮到${seat[g.active]}出牌`;
     const leadShape = lead ? E.combo(lead, g.ctx) : null;
     const leadSuit = leadShape ? (leadShape.suit === 'T' ? '主牌' : E.SUIT_NAMES[Number(leadShape.suit)]) : '';
     const instruction = choosing
-      ? '已收下 8 张底牌。看看手牌，再选一个主花色。'
+      ? (dealerAi ? 'AI 会根据手牌选一个主花色，请稍等。' : '已收下 8 张底牌。看看手牌，再选一个主花色。')
       : burying
-        ? '点选的牌会抬起并打勾，选好后点击“扣下这 8 张”。'
+        ? (dealerAi ? 'AI 会从庄家手牌中扣回 8 张，请稍等。' : '点选的牌会抬起并打勾，选好后点击“扣下这 8 张”。')
         : lead
           ? (leadShape ? `本墩领出${leadSuit}${E.comboName(leadShape)}，请跟 ${lead.length} 张。` : `本墩领出${lead.length} 张（甩牌），请跟 ${lead.length} 张。`)
-          : '领出这一墩：单张、对子、拖拉机，或同门甩牌。';
-    return `<section class="panel hand-panel" id="active-hand" data-hand-seat="${g.active}"><div class="turn-title"><div><h2 id="turn-heading" tabindex="-1">${title}</h2><p>${instruction}</p></div><div class="flex"><span class="badge ${E.team(g.active) ? 'ochre' : ''}">${teamName[E.team(g.active)]} · 对家${seat[(g.active + 2) % 4]}</span><span class="muted">${g.hands[g.active].length} 张</span></div></div>${choosing ? `<div class="trump-options" aria-label="选择主花色">${E.SUITS.map((s, i) => `<button data-action="trump" data-suit="${i}" class="trump-option ${i === 1 || i === 3 ? 'red' : ''}"><span aria-hidden="true">${s}</span>${E.SUIT_NAMES[i]}主</button>`).join('')}</div>` : ''}<div id="play-error" class="feedback" role="alert">${escape(feedback)}</div><div class="hand-scroll">${handHTML(g.hands[g.active], g.ctx, { selectable: !choosing })}</div>${!choosing ? `<div class="hand-actions"><span class="selection-count" aria-live="polite">${seat[g.active]} · 已选 <strong>${selected.length}</strong> 张${burying ? ' / 8' : ''}</span><button class="small-button" data-action="clear" ${!selected.length ? 'disabled' : ''}>取消选择</button>${!burying && g.trick.plays.length ? '<button class="small-button" data-action="undo">撤回上一手</button>' : ''}<button class="primary" data-action="${burying ? 'bury' : 'play'}" ${burying ? (selected.length !== 8 ? 'disabled' : '') : (!selected.length ? 'disabled' : '')}>${burying ? '扣下这 8 张' : '出牌'} <span aria-hidden="true">→</span></button></div>` : ''}</section>`;
+          : (aiTurn ? '你可以展开下方查看背面手牌，或看牌桌出牌顺序。' : '领出这一墩：单张、对子、拖拉机，或同门甩牌。');
+    const hand = isHumanSeat(g.active) ? handHTML(g.hands[g.active], g.ctx, { selectable: !choosing }) : hiddenHandHTML(g.hands[g.active].length, { compact: false });
+    return `<section class="panel hand-panel" id="active-hand" data-hand-seat="${g.active}"><div class="turn-title"><div><h2 id="turn-heading" tabindex="-1">${title}</h2><p>${instruction}</p></div><div class="flex"><span class="badge ${E.team(g.active) ? 'ochre' : ''}">${teamName[E.team(g.active)]} · 对家${seat[(g.active + 2) % 4]}</span><span class="muted">${g.hands[g.active].length} 张</span></div></div>${(choosing && !dealerAi) ? `<div class="trump-options" aria-label="选择主花色">${E.SUITS.map((s, i) => `<button data-action="trump" data-suit="${i}" class="trump-option ${i === 1 || i === 3 ? 'red' : ''}"><span aria-hidden="true">${s}</span>${E.SUIT_NAMES[i]}主</button>`).join('')}</div>` : ''}<div id="play-error" class="feedback" role="alert">${escape(feedback)}</div><div class="hand-scroll"${aiTurn ? ' aria-hidden="true"' : ''}>${hand}</div>${(!choosing && !dealerAi && !aiTurn) ? `<div class="hand-actions"><span class="selection-count" aria-live="polite">${seat[g.active]} · 已选 <strong>${selected.length}</strong> 张${burying ? ' / 8' : ''}</span><button class="small-button" data-action="clear" ${!selected.length ? 'disabled' : ''}>取消选择</button>${!burying && g.trick.plays.length ? '<button class="small-button" data-action="undo">撤回上一手</button>' : ''}<button class="primary" data-action="${burying ? 'bury' : 'play'}" ${burying ? (selected.length !== 8 ? 'disabled' : '') : (!selected.length ? 'disabled' : '')}>${burying ? '扣下这 8 张' : '出牌'} <span aria-hidden="true">→</span></button></div>` : ''}</section>`;
   }
 
   function playing(g) {
@@ -282,6 +313,63 @@
     syncOtherHandSizing();
   }
 
+  function aiDelay() {
+    // 舒适的小延迟，难度越低思考略久（营造“Companion”感）
+    const base = 600 + Math.random() * 400;
+    return base + (1 - state.match.aiDifficulty) * 300;
+  }
+
+  function clearAiTimer() {
+    if (aiTimer) { clearTimeout(aiTimer); aiTimer = null; }
+    aiPending = false;
+  }
+
+  function runAiAction() {
+    const g = state.game;
+    if (!g || !isCompanionOn()) return;
+    aiPending = false;
+    const m = state.match;
+    try {
+      if (g.phase === 'trump' && !isHumanSeat(g.dealer)) {
+        const res = AI.chooseTrump(g, g.dealer, m.aiStyle, m.aiDifficulty);
+        E.chooseTrump(g, res.suit);
+        selected = []; feedback = '';
+      } else if (g.phase === 'bury' && !isHumanSeat(g.dealer)) {
+        const res = AI.bury(g, g.dealer, m.aiStyle, m.aiDifficulty);
+        E.bury(g, res.cards);
+        selected = []; feedback = '';
+      } else if (g.phase === 'play' && !isHumanSeat(g.active)) {
+        const res = AI.play(g, g.active, m.aiStyle, m.aiDifficulty);
+        E.play(g, res.cards);
+        selected = []; feedback = '';
+      } else if (g.phase === 'trickEnd') {
+        E.advance(g);
+        if (g.phase === 'finished') { recordRound(g); }
+      } else {
+        return;
+      }
+      save(); render();
+      const msg = g.phase === 'play' ? `轮到${seat[g.active]}出牌。` : g.phase === 'trickEnd' ? `${seat[g.trick.winner]}收走 ${g.trick.points} 分，请点击收牌。` : g.phase === 'bury' ? '请选出 8 张牌扣底。' : '这一手结束，先回想三个小问题。';
+      announce(msg);
+    } catch (error) {
+      feedback = error.message || 'AI 这一步没有完成，请重新选择。';
+      render(); announce(feedback);
+    }
+  }
+
+  function scheduleAi() {
+    const g = state.game;
+    if (!g || !isCompanionOn() || aiPending) return;
+    const needsAi = (g.phase === 'trump' && !isHumanSeat(g.dealer)) ||
+                    (g.phase === 'bury' && !isHumanSeat(g.dealer)) ||
+                    (g.phase === 'play' && !isHumanSeat(g.active)) ||
+                    (g.phase === 'trickEnd');
+    if (!needsAi) return;
+    aiPending = true;
+    if (aiTimer) clearTimeout(aiTimer);
+    aiTimer = setTimeout(() => { aiTimer = null; runAiAction(); }, aiDelay());
+  }
+
   function render() {
     const focused = document.activeElement?.id;
     const g = state.game;
@@ -292,6 +380,7 @@
     if (trump) fitTrumpHand();
     else if (table) fitPlayHand();
     if (focused) document.getElementById(focused)?.focus({ preventScroll: true });
+    scheduleAi();
   }
 
   function refreshSelectionUI() {
@@ -316,6 +405,7 @@
   function startHand(restart = false) {
     if (!restart) state.match.round++;
     const m = state.match;
+    clearAiTimer();
     state.game = E.deal(E.shuffled(), m.dealer, m.levels[E.team(m.dealer)]);
     const g = state.game;
     g.number = m.round;
@@ -381,7 +471,9 @@
     const levels = newMatch ? [2, 2] : m.levels;
     const dealer = newMatch ? 0 : m.dealer;
     const mode = newMatch ? 'standard' : m.mode;
-    showDialog(newMatch ? '开始新一场' : '调整下一手', `<p>设置双方级别、庄家与级牌模式。已经完成的牌局和练习记录会保留。</p><div class="field-grid"><div class="field"><label for="level-0">南北队级别</label><select id="level-0">${E.RANKS.map(r => `<option value="${r}" ${r === levels[0] ? 'selected' : ''}>${rank(r)}</option>`).join('')}</select></div><div class="field"><label for="level-1">东西队级别</label><select id="level-1">${E.RANKS.map(r => `<option value="${r}" ${r === levels[1] ? 'selected' : ''}>${rank(r)}</option>`).join('')}</select></div><div class="field"><label for="dealer">下一手庄家</label><select id="dealer">${seat.map((name, i) => `<option value="${i}" ${i === dealer ? 'selected' : ''}>${name}（${teamName[E.team(i)]}）</option>`).join('')}</select></div><div class="field"><label for="mode">级牌模式</label><select id="mode"><option value="standard" ${mode === 'standard' ? 'selected' : ''}>标准（单级牌）</option><option value="dual" ${mode === 'dual' ? 'selected' : ''}>双级牌（两队级别同时生效）</option></select></div></div>`, `<button data-action="close-dialog">取消</button><button class="primary" data-action="apply-stage" data-new="${newMatch}">${newMatch ? '设置好，发牌' : '保存设置'}</button>`);
+    const styles = AI.STYLES.map(s => `<option value="${s}" ${m.aiStyle === s ? 'selected' : ''}>${AI.STYLE_NAMES[s]}</option>`).join('');
+    const companionBody = `<div class="field"><label for="companion">陪打模式</label><select id="companion"><option value="false" ${m.companion ? '' : 'selected'}>关闭（一人四家）</option><option value="true" ${m.companion ? 'selected' : ''}>开启（你坐${seat[m.humanSeat]}，AI 打其余三家）</option></select></div><div class="field"><label for="ai-style">AI 风格</label><select id="ai-style">${styles}</select></div><div class="field"><label for="ai-difficulty">AI 难度</label><input id="ai-difficulty" type="range" min="1" max="5" step="1" value="${Math.round(m.aiDifficulty * 5)}"></div>`;
+    showDialog(newMatch ? '开始新一场' : '调整下一手', `<p>设置双方级别、庄家与级牌模式。已经完成的牌局和练习记录会保留。</p><div class="field-grid"><div class="field"><label for="level-0">南北队级别</label><select id="level-0">${E.RANKS.map(r => `<option value="${r}" ${r === levels[0] ? 'selected' : ''}>${rank(r)}</option>`).join('')}</select></div><div class="field"><label for="level-1">东西队级别</label><select id="level-1">${E.RANKS.map(r => `<option value="${r}" ${r === levels[1] ? 'selected' : ''}>${rank(r)}</option>`).join('')}</select></div><div class="field"><label for="dealer">下一手庄家</label><select id="dealer">${seat.map((name, i) => `<option value="${i}" ${i === dealer ? 'selected' : ''}>${name}（${teamName[E.team(i)]}）</option>`).join('')}</select></div><div class="field"><label for="mode">级牌模式</label><select id="mode"><option value="standard" ${mode === 'standard' ? 'selected' : ''}>标准（单级牌）</option><option value="dual" ${mode === 'dual' ? 'selected' : ''}>双级牌（两队级别同时生效）</option></select></div></div><h3 style="margin-top:22px">陪打</h3><div class="field-grid">${companionBody}</div>`, `<button data-action="close-dialog">取消</button><button class="primary" data-action="apply-stage" data-new="${newMatch}">${newMatch ? '设置好，发牌' : '保存设置'}</button>`);
   }
 
   function restartAllDialog() {
@@ -485,6 +577,7 @@
     if (action === 'restart-all-dialog') return restartAllDialog();
     if (action === 'confirm-restart-all') {
       closeDialog();
+      clearAiTimer();
       const stats = state.stats, prefs = state.prefs;
       state = initial();
       state.stats = stats;
@@ -498,6 +591,12 @@
       state.match.levels = [0, 1].map(i => Number(document.getElementById('level-' + i).value));
       state.match.dealer = Number(document.getElementById('dealer').value);
       state.match.mode = document.getElementById('mode').value;
+      const companionEl = document.getElementById('companion');
+      if (companionEl) state.match.companion = companionEl.value === 'true';
+      const styleEl = document.getElementById('ai-style');
+      if (styleEl && AI.STYLES.includes(styleEl.value)) state.match.aiStyle = styleEl.value;
+      const diffEl = document.getElementById('ai-difficulty');
+      if (diffEl) state.match.aiDifficulty = Math.max(0, Math.min(1, Number(diffEl.value) / 5));
       state.match.completed = false;
       const fresh = el.dataset.new === 'true';
       closeDialog();
@@ -532,8 +631,8 @@
         return;
       }
     }
-    else if (action === 'undo') { E.undo(g); selected = []; feedback = ''; }
-    else if (action === 'advance') { E.advance(g); if (g.phase === 'finished') recordRound(g); }
+    else if (action === 'undo') { E.undo(g); selected = []; feedback = ''; clearAiTimer(); }
+    else if (action === 'advance') { clearAiTimer(); E.advance(g); if (g.phase === 'finished') recordRound(g); }
     else if (action === 'answer') { g.answers[Number(el.dataset.question)] = Number(el.dataset.value); save(); render(); return; }
     else if (action === 'submit-quiz') return submitQuiz(false);
     else if (action === 'skip-quiz') return submitQuiz(true);
@@ -560,6 +659,24 @@
     try { handle(el.dataset.action, el); }
     catch (error) { feedback = error.message || '这一步没有完成，请重新选择。'; render(); announce(feedback); document.getElementById('play-error')?.scrollIntoView({ block: 'nearest' }); }
   });
+  document.addEventListener('change', event => {
+    const el = event.target.closest('[data-action]');
+    if (!el) return;
+    const action = el.dataset.action;
+    if (action === 'toggle-companion') {
+      state.match.companion = el.checked;
+      save(); render();
+      return;
+    }
+    if (action === 'ai-style') {
+      if (AI.STYLES.includes(el.value)) { state.match.aiStyle = el.value; save(); }
+      return;
+    }
+    if (action === 'ai-difficulty') {
+      const v = Number(el.value);
+      if (Number.isFinite(v)) { state.match.aiDifficulty = Math.max(0, Math.min(1, v / 5)); save(); }
+    }
+  });
   window.addEventListener('resize', () => {
     const phase = state.game?.phase;
     if (phase === 'trump') fitTrumpHand();
@@ -571,7 +688,7 @@
     const g = state.game;
     if (!g || !TABLE_PHASES.includes(g.phase)) return;
     if (othersOpen) {
-      if (!g.usedOpen) { g.usedOpen = true; g.reveals++; save(); }
+      if (!g.usedOpen && !isCompanionOn()) { g.usedOpen = true; g.reveals++; save(); }
       if (g.phase === 'trump') fitTrumpHand();
       else fitPlayHand();
       announce(g.phase === 'trump' || g.phase === 'bury'
