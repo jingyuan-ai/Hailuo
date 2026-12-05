@@ -28,7 +28,7 @@ test('expanded other hands reuse active hand card variables', () => {
 
 test('opening others-fold on trump or bury marks full-hand observation', () => {
   assert.match(ui, /TABLE_PHASES\.includes\(g\.phase\)/);
-  assert.match(ui, /if \(!g\.usedOpen\) \{ g\.usedOpen = true; g\.reveals\+\+; save\(\); \}/);
+  assert.match(ui, /if \(!g\.usedOpen && !isCompanionOn\(\)\) \{ g\.usedOpen = true; g\.reveals\+\+; save\(\); \}/);
 });
 
 test('no screen keeps the four-hand view toggle', () => {

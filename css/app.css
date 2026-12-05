@@ -349,6 +349,30 @@ dialog::backdrop { background: #142a2260; backdrop-filter: blur(3px); }
 .red-text { color: var(--red); }
 .total-note { font-size: 18px; margin-top: 14px; }
 .startup-error { margin: 30px; padding: 24px; background: white; border-radius: 14px; }
+
+/* 陪打 */
+.companion-panel { margin-bottom: 18px; }
+.companion-row { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; }
+.companion-toggle { display: inline-flex; align-items: center; gap: 10px; font-weight: 650; cursor: pointer; }
+.companion-toggle input { width: 20px; height: 20px; cursor: pointer; }
+.companion-options { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; margin-top: 16px; }
+.companion-options.disabled { opacity: .45; pointer-events: none; }
+.companion-options .field { margin: 0; }
+.companion-options input[type="range"] { width: 100%; accent-color: var(--green); }
+.card.back {
+  background: #3a5a4a;
+  border-color: #2a4a3a;
+  color: #e8f0e8;
+}
+.card.back::after {
+  content: '';
+  position: absolute;
+  inset: 6px;
+  border: 1px dashed #ffffff40;
+  border-radius: 6px;
+}
+.card.back.compact::after { inset: 3px; border-radius: 3px; }
+.hidden-hand .hand-scroll { user-select: none; }
 @media(max-width:899px) {
   .shell { padding: 20px; }
   .topbar { align-items: flex-start; }
